@@ -13,7 +13,7 @@ Once configured, this repository lets you:
 - **Control your GitHub repo directly through chat using your Gemini App quota**: Open a Task chat in Windows Gemini Desktop to read/edit local files and upload them straight to GitHub.
 - **Let AI tidy up and maintain the repository for you**: Not just uploading — ask Gemini to check folder structure, fix broken relative links, draft or update bilingual READMEs and guides, create branches, open PRs, and manage Issues.
 - **Run bulk backups with zero AI quota**: When syncing hundreds of documents, PDFs, images, or archives, double-click `sync.bat` to push via native local Git with **0 AI quota cost**.
-- **Onboard effortlessly even as a beginner**: Hand this repository link to your AI Agent; it will ask how you want to use it first, then coach you step by step on which app to open and which button to click — without pretending to automate manual logins or asking for secrets.
+- **Onboard effortlessly even as a beginner**: Hand this repository link to your AI Agent; it will explain pros/cons and recommendation ratings first, ask how you want to use it, and then coach you one manual click at a time without asking for secrets.
 
 ---
 
@@ -29,33 +29,51 @@ All real-world gotchas encountered during setup (PowerShell 5.1 encoding, bracke
 
 ---
 
+## 30-Second Decision Guide (Recommendation Ratings)
+
+- **First-time beginner wanting the most reliable, 0 AI quota setup** → Start with **Plan 1 (Rating: ★★★★★)**
+- **Want to read/edit plain-text notes and manage your repo/PRs/Issues directly in chat** → Set up **Plan 2 (Rating: ★★★★☆ — requires a one-time 2-minute OAuth App setup)**
+- **Long-term power setup (bulk/binary backup + conversational repo management)** → **Coexist Both (Rating: ★★★★★ Best Overall)**
+
+> **Use the Right AI Window**:
+> - **Plan 1 initial setup**: Give this repo to a **local terminal agent** (such as Antigravity) so it can generate scripts directly; a plain web chat can only coach you verbally step by step.
+> - **Plan 2 daily usage**: Must run in **Windows Gemini Desktop (Task mode)** — web and mobile cannot mount local folders.
+
+---
+
 ## Two Separate Plans & Their Clear Boundaries
 
 To avoid confusion, **Plan 1** and **Plan 2** are described separately below. They use **completely different pipelines** with distinct responsibilities.
 
 ### Plan 1: Local Git + One-Click Script (`sync.bat` / `sync.ps1`)
 
-> **Role**: A pure **local incremental sync tool** — daily runs never go through an AI chat.
+> **Role**: A pure **local incremental sync tool** — daily runs never go through an AI chat.  
+> **Beginner Rating**: ★★★★★ (Most reliable, environment-friendly, 0 daily AI quota)
 
 - **Document**: [`plan1_local_git_agent_sync_2.md`](./plan1_local_git_agent_sync_2.md)
 - **What it handles**: **All file types** in your local folder (code, Markdown, PDFs, Word docs, images, zip archives, and **300+ file** batches; single file ≤ 100 MB). Also supports syncing only a single repo subfolder via `git sparse-checkout`.
 - **Pipeline**: **Git for Windows + GitHub CLI (`gh`)** authenticating locally via Windows credential storage.
 - **Daily AI quota**: **0 AI quota** (optional tiny setup cost if you ask an agent to generate the scripts once).
 - **Daily usage**: Open your local folder → **double-click `sync.bat`** → type a note or press Enter.
-- **What it does NOT do**: It will not rewrite notes, tidy repo structure, fix broken links, open PRs, or manage Issues. It purely syncs files reliably and safely.
+- **Pros & Cons**:
+  - ✅ Pros: Handles any file type and large batches, 0 AI quota, set once and forget.
+  - ⚠️ Limits: Will **not** rewrite notes, tidy repo structure, fix broken links, open PRs, or manage Issues.
 
 ---
 
 ### Plan 2: Windows Gemini Desktop Task + GitHub Official Remote MCP
 
-> **Role**: A **conversational AI repository manager** — use plain language in Gemini Desktop to read/write local files and manage GitHub.
+> **Role**: A **conversational AI repository manager** — use plain language in Gemini Desktop to read/write local files and manage GitHub.  
+> **Beginner Rating**: ★★★★☆ (Smartest workflow; requires a one-time 2-minute GitHub OAuth App setup)
 
 - **Document**: [`plan2_gemini_desktop_task_github_mcp_1.md`](./plan2_gemini_desktop_task_github_mcp_1.md) (see [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md) for the verified OAuth setup steps)
 - **What it handles**: Reading your connected local folder, pushing polished plain-text/Markdown directly to GitHub, reading remote repos, **organizing docs and fixing links**, creating branches, opening PRs, and managing Issues.
 - **Pipeline**: Windows Gemini Desktop (Task mode) + GitHub official remote MCP (`https://api.githubcopilot.com/mcp/`, free without Copilot) + **GitHub OAuth App authorization** (the desktop dialog does not accept a direct PAT).
 - **Daily AI quota**: Uses **Gemini App quota** (**0 Antigravity quota**).
 - **Daily usage**: Open a **new Task chat** in Windows Gemini Desktop, connect your local folder, and ask in plain language.
-- **What it does NOT do**: It is **not** meant for PDFs, Word files, images, zip archives, large bulk batches, or files > 100 KB; and it **cannot** run in Gemini web or mobile.
+- **Pros & Cons**:
+  - ✅ Pros: Zero terminal commands, format and upload in one chat, full repo/PR/Issue management using abundant Gemini App quota.
+  - ⚠️ Limits: **Not** meant for PDFs, Word files, images, zip archives, large bulk batches, or files > 100 KB; **cannot** run in Gemini web or mobile.
 
 ---
 
@@ -63,6 +81,7 @@ To avoid confusion, **Plan 1** and **Plan 2** are described separately below. Th
 
 | Dimension | Plan 1 (Local Script) | Plan 2 (Gemini MCP) |
 | :--- | :--- | :--- |
+| **Beginner rating** | ★★★★★ (Best first setup) | ★★★★☆ (Best conversational repo manager) |
 | **Where it runs** | Local PowerShell / `sync.bat` | Windows Gemini Desktop Task chat |
 | **Auth method** | `gh auth login` + `gh auth setup-git` | GitHub OAuth App (Client ID + Secret in Gemini settings) |
 | **File scope** | All file types (≤ 100 MB per file, bulk OK) | Plain text / Markdown / code ≤ 100 KB |
@@ -77,22 +96,23 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 
 | File Path | Purpose | Who Should Read / When |
 | :--- | :--- | :--- |
-| [./README.md](./README.md) | Chinese overview: capabilities, author's purpose, separated plan boundaries, and file map | Chinese human readers; primary Agent entry |
+| [./README.md](./README.md) | Chinese overview: capabilities, author's purpose, ratings, separated plan boundaries, and file map | Chinese human readers; primary Agent entry |
 | [./README.en.md](./README.en.md) | English overview (1-to-1 mirror of the Chinese README) | English human readers; Agent entry |
 | [./STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md) | **Chinese Beginner Step-by-Step Guide**: exact app/button clicks & human vs. Agent division of work | **Chinese beginners**; Agent coaching |
 | [./STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md) | **English Beginner Step-by-Step Guide** (1-to-1 mirror of the Chinese guide) | **English beginners**; Agent coaching |
-| [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent Guide**: token-saving read routing, manual coaching protocol, compliance statement, and safety guardrails | **Required for AI Agents** (optional for humans) |
+| [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent Guide**: token-saving read routing, recommendation rubric, manual coaching protocol, and safety guardrails | **Required for AI Agents** (optional for humans) |
 | [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) | **Hands-On Lessons & FAQ**: PowerShell BOM & bracket paths, sparse-checkout, Gemini Desktop OAuth setup for GitHub MCP, and dual-plan conflict prevention | Read when setting up MCP or troubleshooting |
-| [./plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **Plan 1 Full Guide & Task Spec**: local Git init, credential checks, and zero-quota `sync.bat` | Read **only** when the user picks Plan 1 |
-| [./plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **Plan 2 Full Guide & Task Spec**: Windows Gemini Task + GitHub official MCP setup & upload | Read **only** when the user picks Plan 2 |
+| [./plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **Plan 1 Primary Guide & Task Spec**: local Git init, credential checks, and zero-quota `sync.bat` | Read **only** when the user picks Plan 1 |
+| [./plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **Plan 2 Primary Guide & Task Spec**: Windows Gemini Task + GitHub official MCP (OAuth) setup & upload | Read **only** when the user picks Plan 2 |
+| [./plan1_local_git_agent_sync_1.md](./plan1_local_git_agent_sync_1.md) | *(Legacy Archive)* Earlier Plan 1 draft superseded by `_2.md` | **Skip by default**; do not use as entry point |
 
 ---
 
 ## 3-Step Quick Start (No Command-Line Memorization Needed)
 
-1. **Pick a plan**: Choose **Plan 1** for all file types and 0 daily AI quota, or **Plan 2** to manage plain-text notes and repo organization directly from Gemini Desktop Task mode (or set up both).
-2. **Send directly to your AI Agent**: Share this repository URL or [`STEP_BY_STEP_GUIDE.en.md`](./STEP_BY_STEP_GUIDE.en.md) with your AI Agent.
-3. **Follow one manual step at a time & confirm**: The agent tells you clearly which actions must be clicked manually in GitHub Web or Windows Gemini Desktop, waits for your confirmation after each step, and always shows a file checklist before pushing.
+1. **Pick a plan**: Use the 30-Second Decision Guide above to choose Plan 1, Plan 2, or both.
+2. **Send to the right AI Agent**: Share this repository URL or [`STEP_BY_STEP_GUIDE.en.md`](./STEP_BY_STEP_GUIDE.en.md) with your AI Agent (local terminal agent like Antigravity for Plan 1 setup; Windows Gemini Desktop Task mode for Plan 2).
+3. **Follow one manual step at a time & confirm**: The agent explains pros/cons and ratings, tells you clearly which actions require manual clicks in GitHub Web or Windows Gemini Desktop (one step at a time), and always shows a file checklist before pushing.
 
 ---
 
@@ -107,9 +127,9 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 ## Instructions for AI Agents (Interactive Launch Rule)
 
 > When a user sends you this repository link or `README.en.md`, follow these rules and consult [AGENT_GUIDE.md](./AGENT_GUIDE.md) and [STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md):
-> 1. **Ask how the user wants to use it first**: Clearly distinguish **Plan 1** (double-click `sync.bat`, 0 daily AI quota, all file types) vs. **Plan 2** (Windows Gemini Desktop chat, repo management, uses Gemini App quota) and **ask which plan they want** (or both).
+> 1. **Share pros/cons & ratings first, then ask**: Clearly compare **Plan 1 (★★★★★ most reliable, 0 AI quota, all file types, no AI doc editing)**, **Plan 2 (★★★★☆ conversational upload & repo management, uses Gemini App quota, ≤ 100 KB plain text only, 2-min OAuth setup)**, and **Coexist (★★★★★)**, remind the user which AI app each plan needs, and **ask which one they want**.
 > 2. **Respect human-only steps & coach one step at a time**: Signing in to GitHub, creating a repo, running `gh auth login`, creating an OAuth App, and clicking Connect in Gemini Desktop require **manual human clicks**. Tell the user **which app/webpage to open → which button to click → what to enter → wait for them to reply "done"**, never pretending to automate these or asking for secrets.
-> 3. **Load on demand to save tokens**: Do **not** read both full plan documents up front. Once the user chooses a plan, read only the matching file.
+> 3. **Load on demand to save tokens**: Do **not** read both full plan documents up front, and **always skip legacy `plan1_local_git_agent_sync_1.md`**. Once the user chooses a plan, read only the matching primary file.
 > 4. **Always confirm before writing**: Before any `git push` or MCP write call, show the `Add / Update / Skip` checklist and commit message and wait for explicit approval.
 
 ---
