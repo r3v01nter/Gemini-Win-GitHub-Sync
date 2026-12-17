@@ -141,6 +141,7 @@
 2. 检查 `git remote -v`：
    - 若无 `origin`，执行 `git remote add origin "<远程仓库地址>"`。
    - 若已存在不同的 `origin` 地址，先向我确认后再决定是否更新，不要擅自覆盖。
+   - **可选：仅同步远端仓库的某个子目录（Sparse Checkout）**：Git 不能直接把子目录 URL 当成远程仓库地址。若我只需绑定仓库下的某一个子目录（例如 `inbox/gemini/待交付`），请改用 `git sparse-checkout init --cone` + `git sparse-checkout set "<子目录路径>"` 仅拉取目标子目录。
 3. **处理非空远程仓库（防冲突）**：
    - 如果步骤 3 检测到远程仓库**已有提交**（例如勾选了自动生成 README），先执行 `git fetch origin` 并检查差异；向我确认是否执行 `git pull origin <目标分支名> --rebase --allow-unrelated-histories`（或改用新分支推送），严禁使用 `--force`。
 4. **人工确认门禁（必须暂停等待确认）**：
@@ -151,7 +152,7 @@
 在目录根目录生成 `sync.ps1` 与 `sync.bat`：
 1. **`sync.ps1` 编码与逻辑要求**：
    - **必须以 UTF-8 with BOM 编码保存**（防止 Windows 自带 PowerShell 5.1 运行中文字符时出现乱码或解析报错）。
-   - 启动后自动切换到脚本所在目录（`Set-Location $PSScriptRoot`）。
+   - **路径含 `[ ]` 方括号防通配符误判**：所有路径操作必须统一使用 **`-LiteralPath`**（如 `Set-Location -LiteralPath $PSScriptRoot`、`Test-Path -LiteralPath $relPath -PathType Leaf`、`Get-Item -LiteralPath $relPath -Force`），防止路径包含 `[01]` 等方括号时 PowerShell 当成通配符报错。
    - **无变更检查**：使用 `git status --porcelain` 检查工作区变更；若无任何变更，提示“当前没有需要同步的更改”并正常退出（避免空提交）。
    - **轻量敏感文件名二次兜底**：在执行 `git add -A` 之前，遍历 `git status --porcelain` 返回的未忽略变更文件路径，若命中高危文件名模式（`.env`、`.env.*`、`*.pem`、`*.key`、`auth.json`、`id_rsa*`、`*.pfx`、`*secret*`、`*token*`、`*credential*`），立即标红输出命中路径并中止提交。
    - **超大文件拦截**：检查未忽略的新增/修改文件中是否存在单文件超过 **95 MB** 的文件；若有则报错中止并打印文件路径。
@@ -182,6 +183,8 @@
 ## 6. 常见问题排查
 
 - **日常双击 `sync.bat` 弹窗要密码或认证失败**：运行 `gh auth status` 确认登录有效，再执行一次 `gh auth setup-git` 将 `gh` 凭据绑定到 Git；同时检查 `git remote -v` 是否为 `https://` 地址。
+- **路径含 `[ ]` 方括号导致找不到文件或不是 Git 仓库**：PowerShell 默认把 `[ ]` 当成通配符；检查脚本内 `Set-Location`、`Test-Path`、`Get-Item` 是否均已加上 `-LiteralPath`。
+- **只想把本地文件夹绑定到仓库下的某个子目录**：不要直接填子目录网页 URL；应使用 `git sparse-checkout init --cone` + `git sparse-checkout set "<子目录路径>"`。
 - **推送时报网络超时 / 连接被重置**：本地网络直连 GitHub 不稳定时，可为 Git 配置本地代理（`git config --global http.proxy http://127.0.0.1:<端口>`），或仅在 443 HTTPS 不可用时再考虑 SSH 443 端口。
 - **PowerShell 5.1 运行 `sync.ps1` 报语法错或中文乱码**：确认 `sync.ps1` 已保存为 **UTF-8 with BOM** 编码，且 `sync.bat` 开头已包含 `chcp 65001 >nul`。
 - **误传了密钥或私密文件到公开仓库**：**第一时间去对应平台吊销并重新生成该密钥**，仅删除 Git 提交记录无法消除已暴露风险。
