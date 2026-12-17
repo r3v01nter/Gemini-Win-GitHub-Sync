@@ -1,67 +1,85 @@
 # Gemini-Win-GitHub-Sync
 
-[中文](README.md) | [English](README.en.md)  
-[🤖 给 AI Agent 的专用导读与合规说明（AGENT_GUIDE.md）](AGENT_GUIDE.md)
+[中文](./README.md) | [English](./README.en.md) | [🤖 致 AI Agent 专用导读与合规说明（AGENT_GUIDE.md）](./AGENT_GUIDE.md)
 
-## 项目定位
+帮助 **Windows 10/11** 用户将本地文件夹安全同步到 **GitHub 仓库**（私有或公开均可），提供**「零额度本机脚本」**与**「Gemini 对话窗口直传」**两套可共存的免费开源方案，并内置可直接投喂给 AI Agent 的交互式任务书。
 
-在 Windows 上安全连接本地文件夹与 GitHub，把日常文件同步从高频开发代理额度中分流出去：使用 Gemini 桌面端 Task + GitHub 官方 MCP 完成文本整理与上传，或只在首次初始化时借助 AI 配好本地 Git 脚本，之后日常同步不消耗 AI 额度。
+---
 
-## 为什么做这个仓库
+## 为什么做这个仓库？
 
-一些订阅用户的 Gemini App 额度相对充裕，而 Antigravity 等开发代理的额度更容易成为日常工作瓶颈。本仓库提供两套 Windows 工作流，把普通文件整理、备份和上传从开发代理的高频额度中剥离：
+很多订阅用户在日常使用中会遇到一个很现实的额度分布问题：**Gemini App（桌面端/网页端）的额度非常充裕、经常用不完**，而 **Antigravity 等开发代理的额度反而紧张、容易耗尽**。
 
-- **方案一：本地 Git 零额度脚本。** 首次由 AI Agent 协助检查环境、初始化仓库并生成同步脚本；之后运行本机 sync.bat / sync.ps1，由 Git 完成增量提交与推送，日常同步为 **0 AI 额度消耗**。
-- **方案二：Gemini 桌面端 Task + GitHub 官方 MCP。** 在 Windows Gemini 桌面端 Task 模式中连接指定本地文件夹，通过 GitHub 官方远程 MCP 写入目标仓库；日常任务消耗 Gemini App 额度，**不消耗 Antigravity 额度**。
+这个仓库的核心想法就是做**额度分流与合理利用**：把“本地文件夹 ↔ GitHub 仓库”的同步工作从高频开发代理额度中剥离出来——
+- 要么利用 **Gemini 桌面端自身的充裕额度**，通过官方标准接口在对话窗口里直接整理并提交文本文件（**不消耗 Antigravity 额度**）；
+- 要么只在首次初始化时用极少量额度搭好**本机一键 Git 脚本**，后续日常同步纯走本机 Git，做到 **0 AI 额度消耗**。
 
-普通用户不必先学会命令行：把仓库链接或对应方案文档原样交给自己的 AI Agent，让 Agent 按文档的交互式启动规则询问必要参数、展示操作清单，再由用户确认执行。
+哪怕你不熟悉命令行或 Git 概念也没关系：你只需把本仓库链接（或对应方案文档）直接发给自己的 AI Agent，它就会按内置规则一步步引导你填参并安全落地。
 
-## 两套方案对比
+---
 
-| 对比项 | 方案一：本地 Git 零额度脚本 | 方案二：Gemini Task + GitHub MCP |
-|---|---|---|
-| 主要用途 | 本地文件夹与 GitHub 的常规同步、备份 | 让 Gemini 在本地授权文件夹中整理并上传文本内容 |
-| 费用 | Git / GitHub 基础工具与个人仓库可免费使用；以各自服务规则为准 | GitHub MCP 服务可用；Gemini 使用量按账号计划与功能额度为准 |
-| 首次搭建额度 | 需要少量 AI 辅助（可由开发代理完成） | 需要配置 Gemini 桌面端与 GitHub MCP；可按文档自行设置 |
-| 日常额度 | **0 AI 额度**，本机 Git 执行 | 消耗 **Gemini App** 任务额度；不消耗 Antigravity 额度 |
-| 文件适用范围 | 适合多类型文件及较大批量；仍受 GitHub 单文件大小、仓库容量及 Git 适用性限制 | 主要面向纯文本；方案任务书建议单文件 ≤ 100 KB、单批 ≤ 15 个文件 |
-| 推荐场景 | 长期备份、全目录同步、代码/文档/图片/PDF 等多类型文件 | 少量 Markdown、TXT、JSON、CSV、代码等文本文件的智能整理与提交 |
+## 两套方案对比：作用、原理与日常怎么用
 
-> 选择建议：需要多类型文件、批量同步或长期日常备份，优先方案一；只处理小体积纯文本，并希望直接在 Gemini 桌面端完成整理和上传，选择方案二。
+两套方案**完全免费、均支持私有仓库、且可以在同一台电脑上共存**（比如日常纯文本笔记用方案二，大批量资料和 PDF/图片用方案一）。
 
-## 仓库文件地图
+| 对比维度 | 方案一：本地 Git + 一键脚本 | 方案二：Gemini 桌面端 Task + GitHub MCP |
+| :--- | :--- | :--- |
+| **对应文档** | [plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | [plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) |
+| **核心作用** | 全类型文件（代码、Markdown、PDF、图片、压缩包等）长期增量备份与版本管理 | **在 Gemini 对话窗口里用自然语言直接整理并投送文件到 GitHub** |
+| **适用文件** | 所有常见文件类型（单文件 ≤ 100 MB） | ≤ 100 KB 的纯文本 / Markdown / 代码文件（单批建议 ≤ 15 个） |
+| **实现原理** | 首次由 AI 代理完成环境检测、`.gitignore` 敏感拦截与脚本生成；后续纯走本机 Git | Windows 版 Gemini 桌面端 Task 连接本地文件夹 + GitHub 官方远程 MCP（`https://api.githubcopilot.com/mcp/`）+ 单仓库 Fine-grained PAT |
+| **费用** | **免费**（Git / GitHub 私有仓库免费） | **免费**（Gemini Tasks 个人账号可用；GitHub 官方 MCP 免费，无需 Copilot 会员） |
+| **日常额度消耗** | **0 AI 额度消耗**（纯本机执行） | 消耗 **Gemini App 额度**，**不消耗 Antigravity 额度** |
+| **日常怎么用** | 在文件夹里**双击 `sync.bat`**，按回车即可自动推送（也可按需让 Antigravity 代推） | 在 Gemini 桌面端 Task 对话框里直接说“把某某文档整理并提交到 GitHub”即可 |
 
-以下路径已按当前仓库默认分支的实际文件清单核对。路径为仓库相对路径，文件名区分大小写。
+---
+
+## 仓库文件地图（人类导航 & Agent 省 Token 索引）
+
+为了避免 AI Agent 反复翻找目录浪费 Token，下表列出了仓库内每个文件的用途与读取时机：
 
 | 文件路径 | 用途说明 | 谁需要读 / 何时读取 |
-|---|---|---|
-| [AGENT_GUIDE.md](AGENT_GUIDE.md) | AI Agent 的快速路由、省 Token 读取策略、安全红线与合规边界 | **Agent 必读**；接手仓库任务时先读 |
-| [plan1_local_git_agent_sync_2.md](plan1_local_git_agent_sync_2.md) | 方案一交互式增强版任务书，包含填参卡片、预检、首次推送门禁与脚本要求 | **仅选方案一时读取；Agent 主版本** |
-| [plan1_local_git_agent_sync_1.md](plan1_local_git_agent_sync_1.md) | 方案一较早版本，内容与增强版重叠，但缺少完整交互式启动规则 | 仅查阅旧版差异或历史内容时读取；**非默认入口** |
-| [plan2_gemini_desktop_task_github_mcp_1.md](plan2_gemini_desktop_task_github_mcp_1.md) | Windows Gemini 桌面端 Task + GitHub 官方 MCP 配置指南及日常上传任务书 | **仅选方案二时读取** |
-| [sync.bat](sync.bat) | 方案一 Windows 双击启动入口示例 | 仅在方案一实际部署后查看或运行本地生成版本 |
-| [sync.ps1](sync.ps1) | 方案一 PowerShell 同步脚本示例 | 仅在方案一实际部署后查看或运行本地生成版本 |
-| [.gitignore](.gitignore) | 忽略 Windows 临时文件、常见缓存及凭据类文件的规则 | 维护仓库或核对忽略规则时读取 |
+| :--- | :--- | :--- |
+| [./README.md](./README.md) | 中文总览：项目初衷、双方案对比、极简上手与文件地图 | 人类必看；Agent 入口必读 |
+| [./README.en.md](./README.en.md) | 英文总览（与中文版内容一一对应） | 英文用户阅读 |
+| [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent 专用导读**：省 Token 读取路由、合规性声明与强制安全红线 | **AI Agent 必读**（普通用户可跳过） |
+| [./plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **方案一完整指南与任务书**：本地 Git 初始化、凭据校验与 `sync.bat` 零额度同步 | 仅在用户选择**方案一**时读取 |
+| [./plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **方案二完整指南与任务书**：Windows Gemini Task + GitHub 官方 MCP 配置与上传 | 仅在用户选择**方案二**时读取 |
 
-**版本说明：** 当前仓库实际包含两份方案一文档和一份方案二文档。plan1_local_git_agent_sync_2.md 增加了交互式启动规则和填参卡片，是默认推荐版本；plan1_local_git_agent_sync_1.md 保留为旧版参考。本次 README 更新不会合并、覆盖或改写任何方案文档正文。
+---
 
-## 普通用户：3 步开始
+## 新手 3 步快速开始（不用自己敲命令）
 
-1. **选方案。** 多类型文件/批量/日常零额度同步选方案一；小体积纯文本、希望在 Gemini 桌面端直接操作选方案二。
-2. **交给 Agent。** 把本仓库链接或对应方案文档原样发给你的 AI Agent，并说明选择的方案。
-3. **按卡片填参并确认。** 按 Agent 给出的填参卡片提供必要信息；执行前核对文件清单、目标仓库和操作范围，明确确认后再允许写入或推送。
+1. **先选方案**：要同步全类型文件且追求日常 0 额度，选**方案一**；想直接在 Gemini 桌面端对话里边整理纯文本边提交，选**方案二**（也可以两套都配）。
+2. **直接投喂给 AI Agent**：把本仓库地址或对应方案文档原样发给你的 AI Agent（方案一交给 Antigravity 等本地终端代理；方案二的日常上传交给 Windows 版 Gemini 桌面端 Task 模式）。
+3. **填表 + 确认清单**：Agent 会先向你发一张 2–6 行的精简填参卡片，你填入自己的本地路径和仓库名回复后，Agent 会自动完成预检、展示待上传清单，经你确认后安全执行。
 
-## 安全原则
+---
 
-- 仓库可以保持 **Private**；不需要为了同步而公开私人仓库。
-- 不要在聊天中发送 GitHub Token、密码或其他凭据。方案二的认证信息只应在受信任的客户端连接器设置中配置。
-- 首次推送、批量写入或覆盖远程文件前，必须审阅待操作清单并明确确认。
-- 不使用强制推送或破坏性重置；不把密钥、环境变量文件或认证配置提交到仓库。
-- 功能开放范围、账号资格、地区限制和额度规则可能变化；实际使用前请以 Google 与 GitHub 官方文档及客户端界面为准。
+## 动手前必看的 3 条避坑与安全前提
 
-## 官方资料
+- **Gemini 内置 GitHub 集成目前仅支持只读**：无法靠内置集成直接向仓库 Push 文件，因此需要通过本仓库的方案一（本地 Git）或方案二（自定义 GitHub MCP）补齐写入能力。
+- **公开仓库（Public）不等于允许写入**：个人学习笔记和资料请始终保持 **私有（Private）**，切勿为了测试上传把私人仓库改成公开。
+- **严禁把敏感凭证放进同步目录**：不要在授权文件夹中存放 `.env`、`auth.json`、`*.pem`、`*.key`、API Key 或 GitHub Token；Token 仅在官方设置页填写，绝不发在聊天框中。
 
-- [Gemini 桌面端](https://gemini.google/desktop/)
-- [Gemini Apps 发布说明](https://gemini.google/release-notes/)
-- [GitHub MCP Server 文档](https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/copilot-for-common-tasks/use-the-github-mcp-server)
-- [GitHub MCP Server 设置指南](https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/set-up-the-github-mcp-server)
+---
+
+## 致 AI Agent 的阅读提示（Interactive Agent Instructions）
+
+> 如果用户直接将本仓库链接或本 `README.md` 发送给你，请严格遵守以下交互与省 Token 规则，并同步参阅 [AGENT_GUIDE.md](./AGENT_GUIDE.md)：
+> 1. **先讲人话帮用户选型**：用通俗简洁的语言，向用户简要介绍**方案一（双击 `sync.bat` 零额度、全类型文件）**和**方案二（Gemini 对话窗直传纯文本、消耗 Gemini 额度）**的区别与日常用法，再询问用户打算实施哪一套。
+> 2. **按需读取，禁止整仓通读**：在用户选定方案前，**不要**一次性把两份完整方案文档全部读入上下文；待用户确认后，仅读取对应的单个方案文档（`plan1_local_git_agent_sync_2.md` 或 `plan2_gemini_desktop_task_github_mcp_1.md`）。
+> 3. **主动发卡片引导填参**：若用户尚未提供本地路径、仓库地址等参数，**严禁报错或自行猜测**，请立即原样输出对应方案文档中的「精简填参卡片模板」引导用户填写，收到回复后再进入前置门禁检查与执行流程。
+
+---
+
+## 常见同步冲突自救（双方案共存 / Windows 大小写冲突）
+
+如果同时使用本机 `sync.bat` 与 GitHub 网页端或方案二（MCP），拉取时偶尔可能出现类似提示：
+`error: The following untracked working tree files would be overwritten by merge`
+
+这**不是本地仓库或脚本损坏**，而是 Git 的正常防覆盖保护——常见于远端已新增文件（如 `AGENT_GUIDE.md`），而本地存在未纳入跟踪的同名或仅大小写不同的文件（如 `agent_guide.md`，Windows 不区分大小写）。按以下 3 步即可安全解决：
+
+1. **先备份**：把提示冲突的本地文件复制一份到仓库外目录，避免内容丢失。
+2. **对齐远端**：移走本地冲突的未跟踪文件后，执行 `git pull --rebase --autostash origin main` 拉齐远端最新提交。
+3. **按需覆写并推送**：若需保留本地修改，将备份内容写回对应已跟踪文件（保持与远端一致的大小写），再双击 `sync.bat` 正常推送；全程**切勿使用 `git push --force`**。

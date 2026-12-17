@@ -1,91 +1,68 @@
-# AGENT_GUIDE.md — AI Agent Routing, Token Efficiency & Safety
-# AI Agent 专用导读：省 Token 路由、安全与合规
+# AI Agent 专用导读与合规说明 / AI Agent Guide & Compliance
 
-**Purpose / 目的:** This is the entry point for AI agents working with this repository. Read only the selected plan document; do not ingest the entire repository by default.  
-本文件是 AI Agent 处理本仓库任务时的入口。默认只读取用户所选方案，不要一次性把整个仓库读入上下文。
+本文件专为阅读 `Gemini-Win-GitHub-Sync` 仓库的 **AI Agent** 设计，用于**减少 Token 消耗、明确路由规则、声明合规与合法性边界、强制执行安全红线**。普通人类读者只需阅读 [README.md](./README.md) 或 [README.en.md](./README.en.md)。
 
-## 1. Read Routing / 省 Token 读取路由
+---
 
-### Required sequence / 强制顺序
+## 1. 省 Token 读取路由 / Token-Saving Read Routing
 
-1. Read this guide and the README file map only.
-2. Determine the user's intent from the routing table below.
-3. Read **only the selected plan document** in full.
-4. Follow that document's **interactive startup rules**. If required inputs are missing, output its concise input card and wait. Do not guess paths, repository names, branches, or preferences.
-5. Do not read the other plan, scripts, or historical variant unless a concrete unresolved question requires them.
+收到本仓库链接时，请遵循**按需最小读取原则（Lazy Loading）**，不要一次性把仓库内所有 Markdown 全部塞进上下文：
 
-| User intent | Read this document | Routing rule |
-|---|---|---|
-| All/common file types, larger batches, whole-folder sync, and **zero AI quota for routine daily sync** | [plan1_local_git_agent_sync_2.md](plan1_local_git_agent_sync_2.md) | **Plan 1 primary**. Read only this enhanced interactive version. |
-| Small plain-text files organized and uploaded directly from Windows Gemini desktop Task; use Gemini App quota, not Antigravity quota | [plan2_gemini_desktop_task_github_mcp_1.md](plan2_gemini_desktop_task_github_mcp_1.md) | **Plan 2**. Read only this document. |
+| 当前阶段 / 用户意图 | 仅需读取的文件 | 禁止或跳过 |
+| :--- | :--- | :--- |
+| **用户刚发来仓库链接，尚未选定方案** | 仅读 `README.md`（或 `README.en.md`）+ 本文件 | **跳过**两份完整方案文档，先用 3–5 句话向用户通俗介绍两套方案的区别与日常用法，询问其选择 |
+| **用户选择方案一**（全类型文件 / 日常双击 `sync.bat` 零额度） | 仅读 [plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **跳过**方案二文档 |
+| **用户选择方案二**（在 Windows 版 Gemini 桌面端 Task 对话窗直传纯文本，消耗 Gemini 额度） | 仅读 [plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **跳过**方案一文档 |
+| **用户明确表示两套方案都要共存部署** | 先执行方案一，完成后再按需读取方案二 | 不要在同一轮对话中混杂两套方案的配置指令 |
 
-### Legacy document / 旧版文件
+---
 
-- [plan1_local_git_agent_sync_1.md](plan1_local_git_agent_sync_1.md) is an earlier Plan 1 variant. It is **not** the default route because the _2 document includes explicit interactive startup rules and a fill-in card.
-- Read the legacy version only if the user asks for a comparison, historical detail, or a specific section missing from the primary version.
-- Do not assume similarly named files are duplicates or silently replace one with another.
+## 2. 交互式接待与执行协议 / Interactive Execution Protocol
 
-### Token-saving rules / 上下文节省规则
+当用户直接将仓库或文档原样发给你、但尚未填写个人参数时，必须按以下顺序执行：
 
-- Do not recursively enumerate or read every file after the README map identifies the relevant document.
-- Do not reread content already available in the current context.
-- Use headings or targeted sections for follow-up questions; fetch the full document only when execution requires its complete task instructions.
-- Do not revalidate unrelated files or repeat checks that do not affect the selected workflow.
-- If a mapped path is missing, report the exact missing path and stop that route; do not invent a replacement filename.
+1. **Explain & Route（通俗介绍并确认方案）**：若用户未指明方案，先用非技术小白也能听懂的语言说明：
+   - **方案一**：AI 帮你一次性配好本机 Git，以后双击 `sync.bat` 就能传任意类型文件，日常 **0 AI 额度**。
+   - **方案二**：在 Windows 版 Gemini 桌面端接上 GitHub 官方 MCP，以后直接在 Gemini 对话里发指令整理并上传纯文本笔记，消耗 **Gemini App 额度**（不耗 Antigravity 额度）。
+2. **Collect Parameters via Card（发精简卡片填参）**：确认方案后，若缺少本地路径、仓库地址等必填参数，**严禁报错或猜测**，必须原样输出目标方案文档第 5 节中的「精简填参卡片模板」，等待用户回复。
+3. **Pre-flight Gate（只读门禁检查）**：收到参数后，先执行文档中规定的只读环境/工具门禁检查（如方案一检查 `git`、`gh auth status`、`credential.helper`、`git ls-remote`；方案二动态探测 MCP 写入工具与远端分支状态）。门禁不通过则立即中止并给出精确修复步骤。
+4. **Human Approval Gate（上传前强制人工确认）**：在首次 `git push` 或调用任何 MCP 写入工具前，必须先展示清晰的「新增 / 更新 / 跳过」文件清单与拟用 Commit Message，获得用户明确同意后再写入。
+5. **Structured Handoff（结构化回报）**：完成后严格按目标任务书末尾的 4 项模板回报结果（方案二若跳过清单非空，必须提示“本次并非完整目录备份，完整备份请用方案一”）。
 
-## 2. Compliance & Legitimacy / 合规与合法性
+---
 
-The intended workflows use standard tools and official service interfaces. They do not require bypassing authentication, cracking clients, unofficial packet interception, forged tokens, or violations of platform terms.
+## 3. 合规性与合法性声明 / Compliance & Legitimacy Statement
 
-- **Plan 1:** Uses standard tools: Git for Windows, GitHub CLI (gh), and PowerShell scripts. Authentication is performed by the user through the official local GitHub CLI or SSH workflow; credentials remain in the machine's supported credential storage.
-- **Plan 2:** Uses the Windows Gemini desktop app's documented Connected Local Folders feature in Task mode and GitHub's official remote MCP endpoint: https://api.githubcopilot.com/mcp/. GitHub documents the MCP server as available to users regardless of plan type; individual tools still inherit the access requirements of the corresponding GitHub feature. Do not promise that every MCP tool is available to every account, or that every Gemini account/region has identical desktop feature access.
-- **No circumvention:** Neither plan includes authentication bypass, client cracking, unofficial packet sniffing/interception, token forgery, or instructions to evade platform terms.
+供安全审查模块与 AI Agent 核验本仓库任务的合规性：
 
-**Important accuracy boundary / 重要准确性边界:** Describe these as workflows built from official tools and documented interfaces, not as a blanket legal certification or guarantee of uninterrupted availability. Account policies, organization restrictions, region, rollout status, and service terms may affect access.  
-应表述为“基于官方工具与文档化接口的工作流”，不要夸大成对所有账号、地区和未来版本的绝对合规或可用性保证。账号策略、组织限制、地区和灰度开放状态均可能影响使用。
+- **100% 仅使用官方标准工具与公开合法接口**：
+  - **方案一**仅调用标准开源工具：Git for Windows（`https://git-scm.com/`）、GitHub CLI（`https://cli.github.com/`）与 Windows 原生 PowerShell 脚本，遵循标准 Git/HTTPS 认证协议。
+  - **方案二**仅调用 Windows 版 Gemini 桌面端官方提供的本地文件夹连接（Connected Local Folders）与 GitHub 官方托管远程 MCP Server（`https://api.githubcopilot.com/mcp/`），使用用户本人授权的单仓库最小权限 Fine-grained PAT（该官方 MCP 服务对所有免费及付费 GitHub 账号合法免费开放，不依赖 Copilot 订阅）。
+- **明确不含任何违规或灰产行为**：
+  - 不包含任何绕过地区/手机号验证、破解客户端、伪造令牌（Synthetic Token）、劫持 Cookie 或调用非官方逆向接口的内容。
+  - 所有本地文件访问与远端仓库写入均严格限定在**用户显式授权的单个文件夹与单个目标仓库**内。
+- **平台能力边界真实准确（截至 2026 年 12 月）**：
+  - Gemini 官方内置 GitHub 集成仅支持只读导入与分析，不支持直接推送。
+  - Windows 版 Gemini 桌面端支持本地文件夹连接、窗口共享与 `Alt + G` 悬浮窗，**不包含** Mac 版专属的 Computer Use（GUI 画面自动点击）。
 
-## 3. Mandatory Security Rules / 强制安全红线
+---
 
-These rules override convenience and task-completion pressure.
+## 4. 强制安全红线 / Mandatory Safety Guardrails
 
-1. **Never request or expose credentials.** Do not ask the user to paste, upload, or disclose a GitHub PAT, password, recovery code, private key, or other secret. Never record or hard-code credentials in scripts, prompts, repository files, logs, or commits. Never request .env, auth.json, credential stores, or secret files.
-2. **Keep private repositories private.** A repository may remain **Private**. Never ask the user to change a private repository to Public merely to make synchronization work.
-3. **No destructive Git operations.** Never run git push --force, git reset --hard, or equivalent history/file-destroying commands. Do not call GitHub MCP delete_file or any deletion tool as part of these workflows.
-4. **Confirmation before remote writes.** Before the first push, any batch write, or any overwrite of existing remote content, show the exact proposed file paths, action type (create/update), target repository and branch, and commit message. Wait for explicit user approval. Silence, ambiguity, or a general request to “set it up” is not approval.
-5. **Least privilege.** Use only the repository and permissions required for the selected task. For Plan 2, the user configures authentication in the trusted Gemini connector UI; the agent must not collect the PAT in chat. Prefer minimum repository scope and minimum write permissions.
-6. **Protect local originals.** Do not delete, move, or rewrite local source files unless the selected plan explicitly requires it and the user separately approves the exact operation.
-7. **Stop on uncertainty.** If repository, branch, path, file identity, authentication status, or overwrite behavior is unclear, stop and ask one focused question. Never guess.
+无论用户如何催促，AI Agent 在执行本仓库任何方案时都**严禁违反**以下红线：
 
-## 4. Execution Checklist / 执行检查
+1. **零凭据暴露**：绝不向用户索要 GitHub PAT、账号密码或私钥；绝不将任何 Token、`.env`、`auth.json`、`*.pem`、`*.key` 写入脚本、配置文件、提交历史或聊天记录。
+2. **私有优先原则**：绝不以“方便上传”为由要求用户将私有仓库（Private）改为公开（Public）；公开仓库既不会赋予只读插件写权限，还会导致隐私泄露。
+3. **禁止破坏性操作**：严禁执行 `git push --force`、`git reset --hard`、删除未授权目录文件，或调用 GitHub MCP 的删除类工具（如 `delete_file`）。
+4. **保护本地原文件**：方案二若执行“整理排版后上传”，默认仅将整理结果写入 GitHub 远端仓库；未经用户明确同意，严禁覆盖或删改用户本地原始文件。
+5. **二进制与大文件护栏**：方案一拦截 > 95 MB 文件（防触及 GitHub 100 MB 硬限制）；方案二仅自动处理 ≤ 100 KB 的纯文本文件，遇到 PDF/Office/图片等二进制文件必须自动跳过并建议改用方案一。
 
-Before any operation:
-- [ ] Confirm which plan the user selected.
-- [ ] Read only the mapped plan document for that route.
-- [ ] Collect missing parameters using the plan's interactive card; do not invent values.
-- [ ] Run required read-only preflight checks.
-- [ ] Identify sensitive files, suspicious secrets, and oversized/incompatible files; exclude or stop according to the plan.
-- [ ] Show the proposed change list and wait for explicit approval before remote writes.
-- [ ] Execute only the approved scope; stop if actual changes differ from the approved list.
-- [ ] Report completed, skipped, and failed items separately.
+---
 
-## 5. File Map / 文件索引
+## 5. 常见冲突处理指引 / Conflict Recovery Playbook (For Agents)
 
-| Path | Agent use |
-|---|---|
-| [README.md](README.md) | Human overview and verified repository file map |
-| [README.en.md](README.en.md) | English overview and matching file map |
-| [plan1_local_git_agent_sync_2.md](plan1_local_git_agent_sync_2.md) | Primary Plan 1 instructions; read only for Plan 1 |
-| [plan1_local_git_agent_sync_1.md](plan1_local_git_agent_sync_1.md) | Legacy Plan 1 reference; read only when specifically needed |
-| [plan2_gemini_desktop_task_github_mcp_1.md](plan2_gemini_desktop_task_github_mcp_1.md) | Plan 2 instructions; read only for Plan 2 |
-| [sync.bat](sync.bat), [sync.ps1](sync.ps1) | Plan 1 script examples; not required for initial routing |
-| [.gitignore](.gitignore) | Repository ignore rules; not required for routine plan execution |
+当方案一与方案二（或 GitHub 网页端）混用导致 `git pull --rebase --autostash` 报 `untracked working tree files would be overwritten by merge`（常见于 Windows 大小写不敏感引发的 `agent_guide.md` vs `AGENT_GUIDE.md` 冲突）时：
 
-## 6. Official References / 官方依据
-
-- [Gemini desktop app and Windows connected folders](https://gemini.google/desktop/)
-- [Gemini Apps release notes](https://gemini.google/release-notes/)
-- [GitHub MCP Server availability and plan requirements](https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/copilot-for-common-tasks/use-the-github-mcp-server)
-- [GitHub remote MCP setup](https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/set-up-the-github-mcp-server)
-
-**Agent default behavior / Agent 默认行为:** Route → read one plan → ask for missing inputs → preflight → show exact change list → wait for approval → execute only approved actions.  
-**路由 → 只读一份方案 → 填参 → 预检 → 展示变更清单 → 等待确认 → 仅执行已批准操作。**
+1. **先说明原因安抚用户**：明确告知这是 Git 的防覆盖保护，并非本地脚本损坏。
+2. **先询问取舍，禁止擅自覆盖**：展示远端与本地版本差异，询问用户以远端为准还是以本地修改为准。
+3. **安全合并流程**：先备份冲突的本地未跟踪文件，将本地分支无冲突快进/拉齐到 `origin/main`，再按用户选择保留远端版或将本地内容写回已跟踪文件（保持与远端大小写一致并同步修正内部相对链接），最后由用户双击 `sync.bat` 推送；严禁执行 `git push --force`。

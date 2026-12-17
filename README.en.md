@@ -1,67 +1,85 @@
 # Gemini-Win-GitHub-Sync
 
-[中文](README.md) | [English](README.en.md)  
-[🤖 AI Agent Guide & Compliance Notes (AGENT_GUIDE.md)](AGENT_GUIDE.md)
+[中文](./README.md) | [English](./README.en.md) | [🤖 AI Agent Guide & Compliance (AGENT_GUIDE.md)](./AGENT_GUIDE.md)
 
-## Project at a Glance
+A free, open-source toolkit and interactive AI Agent playbook for **Windows 10/11** users to safely sync local folders to **GitHub repositories** (private or public), offering two coexisting approaches: a **zero-quota local Git script** and **direct upload from the Gemini desktop chat window**.
 
-Safely connect a local Windows folder to a GitHub repository while moving routine file synchronization away from heavily used coding-agent quotas. Choose Gemini desktop Task + GitHub's official MCP server for text-focused organization and uploads using Gemini App quota, or initialize a local Git workflow once and perform future syncs with **zero AI quota usage**.
+---
 
 ## Why This Repository Exists
 
-For some subscribers, Gemini App capacity is relatively generous, while coding agents such as Antigravity can become the tighter resource during everyday work. This repository documents two Windows workflows that separate routine file organization, backup, and upload from frequent coding-agent usage:
+Many subscribers run into a practical quota imbalance: **Gemini App (desktop/web) quotas are generous and often go unused**, while **developer agent quotas like Antigravity run out much faster**.
 
-- **Plan 1: Local Git zero-quota sync scripts.** An AI agent helps with initial environment checks, repository setup, and script generation. Later, run local sync.bat / sync.ps1; Git handles incremental commits and pushes, with **zero AI quota usage for routine syncs**.
-- **Plan 2: Gemini desktop Task + GitHub official MCP.** Connect a selected local folder in Task mode in the Windows Gemini desktop app and use GitHub's official remote MCP server to write to the target repository. Routine tasks consume Gemini App quota, **not Antigravity quota**.
+This repository focuses on **smart quota offloading**—moving routine local-folder-to-GitHub syncing off your heavy dev-agent quota:
+- Either use **Gemini Desktop Task mode + GitHub's official remote MCP** to organize and push text files directly using your abundant Gemini App quota (**0 Antigravity quota used**);
+- Or let an AI agent run a one-time setup to build a **local one-click Git sync script**, making all future daily uploads **0 AI quota** via native Git.
 
-Non-technical users do not need to learn command-line tools first. Share this repository URL or the relevant plan document with your AI agent. It should collect required inputs interactively, show an operation checklist, and wait for your confirmation before making changes.
+Even if you are unfamiliar with Git or terminal commands, you can simply hand this repository link (or a plan file) directly to your AI Agent—built-in interactive rules guide the agent to send you a short parameter card and handle setup safely.
 
-## Side-by-Side Comparison
+---
 
-| Topic | Plan 1: Local Git zero-quota scripts | Plan 2: Gemini Task + GitHub MCP |
-|---|---|---|
-| Main purpose | Routine sync and backup between a local folder and GitHub | Let Gemini organize and upload text from an authorized local folder |
-| Cost | Git / GitHub basic tooling and personal repositories can be used free of charge, subject to their service terms | GitHub MCP service is available; Gemini usage follows the account plan and feature quotas |
-| Initial setup quota | A small amount of AI assistance is needed; a coding agent can perform setup | Configure the Gemini desktop app and GitHub MCP; users can follow the setup guide themselves |
-| Routine quota | **Zero AI quota**; runs locally through Git | Uses **Gemini App** task quota; does not consume Antigravity quota |
-| File suitability | Broad file types and larger batches; still subject to GitHub file-size, repository, and Git limitations | Primarily plain text; the plan recommends files ≤ 100 KB and batches of up to 15 files |
-| Recommended for | Long-term backups, whole-folder sync, and mixed file types such as code, documents, images, and PDFs | Intelligent organization and commits of small Markdown, TXT, JSON, CSV, and source-code files |
+## Two Coexisting Plans: Purpose, How They Work & Daily Usage
 
-> Quick choice: Prefer Plan 1 for mixed file types, larger batches, or ongoing backups. Choose Plan 2 for small plain-text files when you want to organize and upload directly from the Gemini desktop app.
+Both plans are **free, support private repositories, and can coexist on the same Windows PC**.
 
-## Repository File Map
+| Dimension | Plan 1: Local Git + One-Click Script | Plan 2: Gemini Desktop Task + GitHub MCP |
+| :--- | :--- | :--- |
+| **Document** | [plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | [plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) |
+| **Best For** | Long-term backup & version control for all file types (code, Markdown, PDFs, images, archives) | **Organizing and pushing notes directly from the Gemini desktop chat window** |
+| **File Scope** | All file types (single file ≤ 100 MB) | Plain-text / Markdown / code files ≤ 100 KB (recommended ≤ 15 files per batch) |
+| **How It Works** | One-time AI setup for pre-flight checks, `.gitignore` safety rules, and script generation; native Git thereafter | Windows Gemini Desktop Task Connected Local Folders + GitHub official remote MCP (`https://api.githubcopilot.com/mcp/`) + repo-scoped Fine-grained PAT |
+| **Cost** | **Free** (Git / GitHub private repos are free) | **Free** (Gemini Tasks available on eligible personal accounts; GitHub official MCP is free without Copilot) |
+| **Daily AI Quota** | **0 AI quota** (runs purely via local Git) | Uses **Gemini App quota**, **0 Antigravity quota** |
+| **How to Use Daily** | **Double-click `sync.bat`** in your folder and press Enter (or ask Antigravity to commit when needed) | Ask Gemini Desktop Task in natural language: *"Format and push these notes to GitHub"* |
 
-The paths below were checked against the actual file list on the repository's default branch. Paths are repository-relative and case-sensitive.
+---
 
-| File path | Purpose | Who should read it / when |
-|---|---|---|
-| [AGENT_GUIDE.md](AGENT_GUIDE.md) | Agent routing, token-efficient reading, security rules, and compliance boundaries | **Required for agents**; read first when handling this repository |
-| [plan1_local_git_agent_sync_2.md](plan1_local_git_agent_sync_2.md) | Enhanced interactive Plan 1 instructions, including an input card, preflight checks, first-push gate, and sync-script requirements | **Read only for Plan 1; primary agent document** |
-| [plan1_local_git_agent_sync_1.md](plan1_local_git_agent_sync_1.md) | Earlier Plan 1 instructions; overlaps with the enhanced version but lacks its complete interactive startup rules | Read only for historical comparison or older details; **not the default execution entry point** |
-| [plan2_gemini_desktop_task_github_mcp_1.md](plan2_gemini_desktop_task_github_mcp_1.md) | Setup guide and routine upload task for Windows Gemini desktop Task + GitHub official MCP | **Read only for Plan 2** |
-| [sync.bat](sync.bat) | Windows double-click launcher example generated by the Plan 1 setup flow | Read or run the locally generated copy after deploying Plan 1 |
-| [sync.ps1](sync.ps1) | PowerShell synchronization script example for Plan 1 | Read or run the locally generated copy after deploying Plan 1 |
-| [.gitignore](.gitignore) | Ignore rules for Windows temporary files, common caches, and credential-related files | Read when maintaining the repository or reviewing ignore rules |
+## Repository File Map (Human Navigation & Token-Saving Agent Index)
 
-**Version note:** The repository currently contains two Plan 1 documents and one Plan 2 document. plan1_local_git_agent_sync_2.md adds interactive startup rules and an input card, so it is the recommended default. plan1_local_git_agent_sync_1.md is retained as an earlier reference. This README update does not merge, overwrite, or edit any plan document.
+To help AI Agents locate the exact file immediately without wasting tokens scanning the entire repository:
 
-## Get Started in 3 Steps
+| File Path | Purpose | Who Should Read / When |
+| :--- | :--- | :--- |
+| [./README.md](./README.md) | Chinese overview: rationale, plan comparison, quick start, and file map | Chinese human readers; primary Agent entry |
+| [./README.en.md](./README.en.md) | English overview (1-to-1 mirror of the Chinese README) | English human readers; Agent entry |
+| [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent Guide**: token-saving read routing, compliance statement, and mandatory safety guardrails | **Required for AI Agents** (optional for humans) |
+| [./plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **Plan 1 Full Guide & Task Spec**: local Git init, credential checks, and zero-quota `sync.bat` | Read **only** when the user picks Plan 1 |
+| [./plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **Plan 2 Full Guide & Task Spec**: Windows Gemini Task + GitHub official MCP setup & upload | Read **only** when the user picks Plan 2 |
 
-1. **Choose a plan.** Select Plan 1 for mixed file types, larger batches, or zero-quota routine sync. Select Plan 2 for small plain-text files handled directly in Gemini desktop.
-2. **Give the document to your agent.** Share this repository URL or the relevant plan document with your AI agent and state which plan you chose.
-3. **Complete the input card and confirm.** Provide the required details requested by the agent. Review the file list, target repository, and operation scope, then explicitly approve before any write or push.
+---
 
-## Security Principles
+## 3-Step Quick Start (No Command-Line Memorization Needed)
 
-- The repository can remain **Private**. Do not make a private repository public just to enable synchronization.
-- Never send GitHub tokens, passwords, or other credentials in chat. For Plan 2, configure authentication only in the trusted client connector settings.
-- Review the operation list and explicitly confirm before the first push, batch write, or remote overwrite.
-- Do not use force pushes or destructive resets. Never commit secrets, environment files, or authentication configuration.
-- Feature availability, account eligibility, regional restrictions, and quotas may change. Check current Google and GitHub documentation and the client UI before setup.
+1. **Pick a plan**: Choose **Plan 1** for all file types and 0 daily AI quota, or **Plan 2** to organize and push plain-text notes directly from Gemini Desktop Task mode (or set up both).
+2. **Send directly to your AI Agent**: Share this repository URL or the target plan file as-is with your AI Agent (use a local terminal agent like Antigravity for Plan 1; use Windows Gemini Desktop Task mode for Plan 2 daily uploads).
+3. **Fill the short card & confirm**: The agent will reply with a 2–6 line parameter card. Fill in your local folder path and repo details, review the pre-upload file checklist, and confirm to execute safely.
 
-## Official References
+---
 
-- [Gemini for desktop](https://gemini.google/desktop/)
-- [Gemini Apps release notes](https://gemini.google/release-notes/)
-- [GitHub MCP Server documentation](https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/copilot-for-common-tasks/use-the-github-mcp-server)
-- [GitHub MCP Server setup guide](https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/set-up-the-github-mcp-server)
+## 3 Essential Ground Rules Before You Start
+
+- **Gemini's built-in GitHub integration is currently read-only**: It imports and analyzes repositories but cannot push files directly—hence Plan 1 (local Git) or Plan 2 (custom GitHub MCP).
+- **Public does not mean writable**: Keep personal study notes and materials in a **Private** repository; making a repo Public never grants write access.
+- **Never place secrets in a synced folder**: Keep `.env`, `auth.json`, `*.pem`, `*.key`, API keys, and GitHub tokens out of connected directories. Enter PATs only in official connector settings, never in chat prompts.
+
+---
+
+## Instructions for AI Agents (Interactive Launch Rule)
+
+> When a user sends you this repository link or `README.en.md`, follow these rules and consult [AGENT_GUIDE.md](./AGENT_GUIDE.md):
+> 1. **Explain simply first**: Briefly explain the practical difference and daily usage of **Plan 1** (double-click `sync.bat`, 0 daily AI quota, all file types) vs. **Plan 2** (push plain-text files from Gemini Desktop chat, uses Gemini App quota) in plain language, then ask which plan the user wants.
+> 2. **Load on demand to save tokens**: Do **not** read both full plan documents up front. Once the user chooses a plan, read only the matching file (`plan1_local_git_agent_sync_2.md` or `plan2_gemini_desktop_task_github_mcp_1.md`).
+> 3. **Send the parameter card before acting**: If the user has not yet supplied paths or repository details, **never error out or guess**—output the concise parameter card from the chosen plan file verbatim, wait for the user's reply, and then run pre-flight checks.
+
+---
+
+## Resolving Sync Conflicts (Coexisting Plans & Windows Case Collisions)
+
+When using both local `sync.bat` and GitHub Web or Plan 2 (MCP), you may occasionally see:
+`error: The following untracked working tree files would be overwritten by merge`
+
+This is **not** repository or script corruption—it is Git's built-in protection against overwriting untracked local files (commonly triggered on case-insensitive Windows when remote has `AGENT_GUIDE.md` and local has an untracked `agent_guide.md`). Resolve it safely in 3 steps:
+
+1. **Back up first**: Copy the conflicting local file(s) outside the repository.
+2. **Sync with remote**: Remove or move the untracked colliding file(s), then run `git pull --rebase --autostash origin main`.
+3. **Apply & push**: If you want to keep your local edits, copy your backed-up content into the tracked file(s) (matching remote casing) and double-click `sync.bat` to push. **Never use `git push --force`.**
