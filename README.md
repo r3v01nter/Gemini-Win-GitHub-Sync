@@ -27,7 +27,7 @@
 | **对应文档** | [plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | [plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) |
 | **核心作用** | 全类型文件（代码、Markdown、PDF、图片、压缩包等）长期增量备份与版本管理 | **在 Gemini 对话窗口里用自然语言直接整理并投送文件到 GitHub** |
 | **适用文件** | 所有常见文件类型（单文件 ≤ 100 MB） | ≤ 100 KB 的纯文本 / Markdown / 代码文件（单批建议 ≤ 15 个） |
-| **实现原理** | 首次由 AI 代理完成环境检测、`.gitignore` 敏感拦截与脚本生成；后续纯走本机 Git | Windows 版 Gemini 桌面端 Task 连接本地文件夹 + GitHub 官方远程 MCP（`https://api.githubcopilot.com/mcp/`）+ 单仓库 Fine-grained PAT |
+| **实现原理** | 首次由 AI 代理完成环境检测、`.gitignore` 敏感拦截与脚本生成；后续纯走本机 Git | Windows 版 Gemini 桌面端 Task 连接本地文件夹 + GitHub 官方远程 MCP（`https://api.githubcopilot.com/mcp/`）+ OAuth App 授权 |
 | **费用** | **免费**（Git / GitHub 私有仓库免费） | **免费**（Gemini Tasks 个人账号可用；GitHub 官方 MCP 免费，无需 Copilot 会员） |
 | **日常额度消耗** | **0 AI 额度消耗**（纯本机执行） | 消耗 **Gemini App 额度**，**不消耗 Antigravity 额度** |
 | **日常怎么用** | 在文件夹里**双击 `sync.bat`**，按回车即可自动推送（也可按需让 Antigravity 代推） | 在 Gemini 桌面端 Task 对话框里直接说“把某某文档整理并提交到 GitHub”即可 |
@@ -43,6 +43,7 @@
 | [./README.md](./README.md) | 中文总览：项目初衷、双方案对比、极简上手与文件地图 | 人类必看；Agent 入口必读 |
 | [./README.en.md](./README.en.md) | 英文总览（与中文版内容一一对应） | 英文用户阅读 |
 | [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent 专用导读**：省 Token 读取路由、合规性声明与强制安全红线 | **AI Agent 必读**（普通用户可跳过） |
+| [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) | **实战避坑与 FAQ**：PowerShell 编码与方括号路径、子目录稀疏检出、Gemini 桌面端 OAuth 接入 GitHub MCP 实测修正与双方案防冲突 | 实操配置 MCP 或遇到报错时必看 |
 | [./plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **方案一完整指南与任务书**：本地 Git 初始化、凭据校验与 `sync.bat` 零额度同步 | 仅在用户选择**方案一**时读取 |
 | [./plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **方案二完整指南与任务书**：Windows Gemini Task + GitHub 官方 MCP 配置与上传 | 仅在用户选择**方案二**时读取 |
 
@@ -60,7 +61,7 @@
 
 - **Gemini 内置 GitHub 集成目前仅支持只读**：无法靠内置集成直接向仓库 Push 文件，因此需要通过本仓库的方案一（本地 Git）或方案二（自定义 GitHub MCP）补齐写入能力。
 - **公开仓库（Public）不等于允许写入**：个人学习笔记和资料请始终保持 **私有（Private）**，切勿为了测试上传把私人仓库改成公开。
-- **严禁把敏感凭证放进同步目录**：不要在授权文件夹中存放 `.env`、`auth.json`、`*.pem`、`*.key`、API Key 或 GitHub Token；Token 仅在官方设置页填写，绝不发在聊天框中。
+- **严禁把敏感凭证放进同步目录**：不要在授权文件夹中存放 `.env`、`auth.json`、`*.pem`、`*.key`、API Key 或 GitHub Token；Token / Client Secret 仅在官方设置页填写，绝不发在聊天框中。
 
 ---
 
@@ -78,7 +79,7 @@
 如果同时使用本机 `sync.bat` 与 GitHub 网页端或方案二（MCP），拉取时偶尔可能出现类似提示：
 `error: The following untracked working tree files would be overwritten by merge`
 
-这**不是本地仓库或脚本损坏**，而是 Git 的正常防覆盖保护——常见于远端已新增文件（如 `AGENT_GUIDE.md`），而本地存在未纳入跟踪的同名或仅大小写不同的文件（如 `agent_guide.md`，Windows 不区分大小写）。按以下 3 步即可安全解决：
+这**不是本地仓库或脚本损坏**，而是 Git 的正常防覆盖保护——常见于远端已新增文件（如 `AGENT_GUIDE.md`），而本地存在未纳入跟踪的同名或仅大小写不同的文件（如 `agent_guide.md`，Windows 不区分大小写）。按以下 3 步即可安全解决（更多实战排错详见 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)）：
 
 1. **先备份**：把提示冲突的本地文件复制一份到仓库外目录，避免内容丢失。
 2. **对齐远端**：移走本地冲突的未跟踪文件后，执行 `git pull --rebase --autostash origin main` 拉齐远端最新提交。

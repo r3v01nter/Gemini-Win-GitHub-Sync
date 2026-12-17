@@ -27,7 +27,7 @@ Both plans are **free, support private repositories, and can coexist on the same
 | **Document** | [plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | [plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) |
 | **Best For** | Long-term backup & version control for all file types (code, Markdown, PDFs, images, archives) | **Organizing and pushing notes directly from the Gemini desktop chat window** |
 | **File Scope** | All file types (single file ≤ 100 MB) | Plain-text / Markdown / code files ≤ 100 KB (recommended ≤ 15 files per batch) |
-| **How It Works** | One-time AI setup for pre-flight checks, `.gitignore` safety rules, and script generation; native Git thereafter | Windows Gemini Desktop Task Connected Local Folders + GitHub official remote MCP (`https://api.githubcopilot.com/mcp/`) + repo-scoped Fine-grained PAT |
+| **How It Works** | One-time AI setup for pre-flight checks, `.gitignore` safety rules, and script generation; native Git thereafter | Windows Gemini Desktop Task Connected Local Folders + GitHub official remote MCP (`https://api.githubcopilot.com/mcp/`) + OAuth App authorization |
 | **Cost** | **Free** (Git / GitHub private repos are free) | **Free** (Gemini Tasks available on eligible personal accounts; GitHub official MCP is free without Copilot) |
 | **Daily AI Quota** | **0 AI quota** (runs purely via local Git) | Uses **Gemini App quota**, **0 Antigravity quota** |
 | **How to Use Daily** | **Double-click `sync.bat`** in your folder and press Enter (or ask Antigravity to commit when needed) | Ask Gemini Desktop Task in natural language: *"Format and push these notes to GitHub"* |
@@ -43,6 +43,7 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 | [./README.md](./README.md) | Chinese overview: rationale, plan comparison, quick start, and file map | Chinese human readers; primary Agent entry |
 | [./README.en.md](./README.en.md) | English overview (1-to-1 mirror of the Chinese README) | English human readers; Agent entry |
 | [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent Guide**: token-saving read routing, compliance statement, and mandatory safety guardrails | **Required for AI Agents** (optional for humans) |
+| [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) | **Hands-On Lessons & FAQ**: PowerShell BOM & bracket paths, sparse-checkout, Gemini Desktop OAuth setup for GitHub MCP, and dual-plan conflict prevention | Read when setting up MCP or troubleshooting |
 | [./plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **Plan 1 Full Guide & Task Spec**: local Git init, credential checks, and zero-quota `sync.bat` | Read **only** when the user picks Plan 1 |
 | [./plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **Plan 2 Full Guide & Task Spec**: Windows Gemini Task + GitHub official MCP setup & upload | Read **only** when the user picks Plan 2 |
 
@@ -60,7 +61,7 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 
 - **Gemini's built-in GitHub integration is currently read-only**: It imports and analyzes repositories but cannot push files directly—hence Plan 1 (local Git) or Plan 2 (custom GitHub MCP).
 - **Public does not mean writable**: Keep personal study notes and materials in a **Private** repository; making a repo Public never grants write access.
-- **Never place secrets in a synced folder**: Keep `.env`, `auth.json`, `*.pem`, `*.key`, API keys, and GitHub tokens out of connected directories. Enter PATs only in official connector settings, never in chat prompts.
+- **Never place secrets in a synced folder**: Keep `.env`, `auth.json`, `*.pem`, `*.key`, API keys, and GitHub tokens out of connected directories. Enter OAuth credentials or PATs only in official connector settings, never in chat prompts.
 
 ---
 
@@ -78,7 +79,7 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 When using both local `sync.bat` and GitHub Web or Plan 2 (MCP), you may occasionally see:
 `error: The following untracked working tree files would be overwritten by merge`
 
-This is **not** repository or script corruption—it is Git's built-in protection against overwriting untracked local files (commonly triggered on case-insensitive Windows when remote has `AGENT_GUIDE.md` and local has an untracked `agent_guide.md`). Resolve it safely in 3 steps:
+This is **not** repository or script corruption—it is Git's built-in protection against overwriting untracked local files (commonly triggered on case-insensitive Windows when remote has `AGENT_GUIDE.md` and local has an untracked `agent_guide.md`). Resolve it safely in 3 steps (see [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) for full hands-on lessons):
 
 1. **Back up first**: Copy the conflicting local file(s) outside the repository.
 2. **Sync with remote**: Remove or move the untracked colliding file(s), then run `git pull --rebase --autostash origin main`.

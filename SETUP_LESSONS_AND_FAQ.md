@@ -1,0 +1,109 @@
+# Windows + Git + Gemini 桌面端 MCP 实战避坑与使用指南（SETUP_LESSONS_AND_FAQ）
+
+[返回中文总览](./README.md) | [English Overview](./README.en.md) | [🤖 AI Agent 导读](./AGENT_GUIDE.md)
+
+本文沉淀自真实环境从零跑通 **方案一（本机 Git 一键同步）** 与 **方案二（Windows 版 Gemini 桌面端 Task + GitHub 官方远程 MCP）** 的全过程，重点记录新手最容易踩的坑、界面实测差异（特别是 **OAuth vs PAT** 的关键修正）以及双方案共存防冲突要点。
+
+---
+
+## 1. 两套方案的分工与共存关系
+
+两套方案**完全免费、均支持私有仓库，且可以共存于同一个 GitHub 仓库**：
+
+| 维度 | 方案一：本机 Git + 一键脚本（`sync.bat` / `sync.ps1`） | 方案二：Windows 版 Gemini 桌面端 Task + GitHub 官方远程 MCP |
+| :--- | :--- | :--- |
+| **核心能力** | 本地与 GitHub 全量/增量同步 | **在 Gemini 对话窗口里用自然语言直接上传、读库、建分支、提 PR、管理 Issue** |
+| **最适合的文件** | 全类型文件（代码、Markdown、PDF、图片、压缩包，以及 **300+ 文件**等大批量章节/资料） | **≤ 100 KB 的纯文本 / Markdown / 代码文档**（边整理边提交） |
+| **日常操作方式** | 在本地文件夹双击 `sync.bat` → 输入提交说明或直接回车 | 在新建的 Gemini 桌面端 Task 窗口连接本地文件夹，直接发自然语言指令 |
+| **日常 AI 额度** | **0 AI 额度消耗**（纯本机 Git 执行） | 消耗 **Gemini App 额度**，不消耗 Antigravity 等开发代理额度 |
+
+> **推荐搭配**：大批量文档、长篇小说/知识库章节或含 PDF/图片等二进制文件，用**方案一**；平时想在对话里边润色 Markdown 边直接提交、顺手看提交记录或管 Issue/PR，用**方案二**。
+
+---
+
+## 2. 方案一实战踩坑与解决方案
+
+### 2.1 PowerShell 5.1 中文编码乱码或语法报错
+- **现象**：Windows 10/11 自带的 PowerShell 5.1 默认按系统本地代码页读取无 BOM 的脚本文件，导致含中文提示语的 `sync.ps1` 出现乱码，甚至中文引号被误解析引发语法报错。
+- **解决**：
+  1. `sync.ps1` 必须保存为 **UTF-8 with BOM** 编码。
+  2. `sync.bat` 开头必须加上 `chcp 65001 >nul`，并将 PowerShell 输出编码设为 UTF-8（`[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)`）。
+
+### 2.2 本地路径包含 `[ ]` 方括号被当成通配符
+- **现象**：如果本地文件夹路径包含方括号（例如 `D:\[01]DevTools\MyRepo`），PowerShell 的 `Set-Location`、`Test-Path`、`Get-Item`、`Copy-Item` 默认会把 `[01]` 当成通配符正则区间，导致切换目录失败或误判“找不到文件/不是 Git 仓库”。
+- **解决**：脚本与命令中所有涉及路径的参数，必须统一显式使用 **`-LiteralPath`**，例如：
+  ```powershell
+  Set-Location -LiteralPath $PSScriptRoot
+  Test-Path -LiteralPath $relPath -PathType Leaf
+  Get-Item -LiteralPath $relPath -Force
+  ```
+
+### 2.3 Git 凭据关联（`gh` 已登录但 `git push` 仍报错）
+- **现象**：运行 `gh auth status` 显示 GitHub CLI 已登录，但直接执行 `git push` 或双击 `sync.bat` 时仍提示鉴权失败或反复弹窗。
+- **解决**：
+  1. 检查 `git config credential.helper` 是否已正确绑定凭据管理器。
+  2. 若未绑定或失效，在终端执行一次：
+     ```powershell
+     gh auth setup-git
+     ```
+  3. 确认远程仓库地址 `origin` 统一使用 **`https://`** 协议（例如 `https://github.com/<owner>/<repo>.git`），避免 SSH 与 HTTPS 混用导致凭据不匹配。
+
+### 2.4 本地文件夹只同步远端仓库下的某个子目录（Sparse Checkout）
+- **常见误区**：Git **不能**直接把仓库某个子目录的网页 URL（如 `https://github.com/owner/repo/tree/main/inbox/gemini/待交付`）当作 `git remote` 地址。
+- **正确做法（稀疏检出）**：使用 `git sparse-checkout` 只拉取并绑定目标子目录，既不用把整个仓库的其他无关目录全部拉到本地，又可以照常使用 `sync.bat` 增量推送：
+  ```powershell
+  git clone --no-checkout https://github.com/<owner>/<repo>.git
+  cd <repo>
+  git sparse-checkout init --cone
+  git sparse-checkout set "inbox/gemini/待交付"
+  git checkout main
+  ```
+  后续只需在该子目录内增改文件，双击 `sync.bat` 即可安全增量推送。
+
+---
+
+## 3. 方案二（Gemini 桌面端接入 GitHub MCP）真实配置路径与重大修正
+
+### 3.1 为什么网页版 / 手机版 Gemini 不能直接上传本地文件？
+- 网页版与手机版 Gemini **无法直接挂载本地文件夹**，且官方内置的 GitHub 集成目前仅支持**只读导入与分析**，无法写入或推送。
+- 必须在 **Windows 版 Gemini 桌面端**的 **Task（任务）模式**下，接入 GitHub 官方远程 MCP 才能实现「读取本地授权文件夹 + 直接写入 GitHub」。
+
+### 3.2 真实设置入口与关键实测修正（OAuth vs PAT）
+- **真实设置入口**：打开 Windows 版 Gemini 桌面端 → 点击**左下角设置** → 进入 **关联应用（Connected Apps）** → 点击右上角 **`+ 自定义`** → 填入 GitHub 官方远程 MCP 地址：
+  ```text
+  https://api.githubcopilot.com/mcp/
+  ```
+  （该官方远程 MCP 对所有 GitHub 免费及付费账号开放，**无需购买 GitHub Copilot 订阅**。）
+- **关键实测坑（重大修正）**：
+  - 早期通用 MCP 文档常提到直接填 Fine-grained PAT 或自定义 HTTP Header，但实测 **Windows 版 Gemini 桌面端的「连接到 MCP 服务器」弹窗不支持直填 PAT 或自定义 Header**。
+  - 填入上述地址后，弹窗会提示：**「此服务器不支持自动注册，请输入你的 OAuth 客户端 ID 和客户端密钥」**。
+
+### 3.3 实测跑通的正确配置 4 步（GitHub OAuth App 方式）
+1. **复制回调地址**：先在 Gemini 桌面端的「连接到 MCP 服务器」弹窗里，点击 **「复制重定向 URI」**。
+2. **新建 GitHub OAuth App**：浏览器打开 GitHub OAuth Apps 创建页 [`https://github.com/settings/applications/new`](https://github.com/settings/applications/new)：
+   - `Application name`：自定义易识别名称（如 `Gemini-Desktop-MCP`）。
+   - `Homepage URL`：可填你的 GitHub 主页或仓库地址。
+   - `Authorization callback URL`：**完整粘贴**刚才从 Gemini 弹窗复制的重定向 URI。
+   - 点击 **Register application** 创建。
+3. **生成并回填凭据**：在新建好的 OAuth App 页面点击 **Generate a new client secret**，分别复制 `Client ID` 和 `Client Secret`，填回 Gemini 弹窗的「客户端 ID」和「客户端密钥」，点击 **「下一步」** 并在浏览器中完成 GitHub 授权确认。
+4. **关联工具并新开窗口**：看到 `GitHub MCP Server` 及 `create_or_update_file`、`push_files` 等 **46 项工具**列表后，点击 **「关联」**。完成后务必**新建一个对话窗口（Task 模式）**，在输入框下方连接本地文件夹，即可直接用自然语言读库、上传、建分支、提 PR 或管理 Issue。
+
+### 3.4 凭据安全红线（务必遵守）
+- **绝不要**把任何 `Client Secret`、Fine-grained PAT、账号密码或私钥发在聊天窗口中，也不要写入项目文档。
+- 如果不慎在聊天框或文件中暴露了密钥，请**立即**前往 GitHub 设置页将其 **吊销（Revoke / Delete）** 并重新生成一份新的凭据。
+
+---
+
+## 4. 双方案混用防冲突与 Windows 大小写避坑
+
+当你同时使用 **方案一（本机 `sync.bat`）** 和 **方案二（Gemini 桌面端 MCP）** 操作同一个 GitHub 仓库时，注意以下两条即可避免 99% 的同步冲突：
+
+1. **先拉后推是常态**：通过 Gemini MCP 推送成功后，远端 `main` 分支已经产生新的 Commit。下次你在本机双击 `sync.bat` 时，脚本会先自动执行：
+   ```powershell
+   git pull --rebase --autostash origin main
+   ```
+   把远端新提交拉回本地再推送你的本机修改，属于正常流程。
+2. **避免 Windows 大小写同名冲突**：
+   - GitHub（Linux）严格区分大小写，而 Windows 文件系统不区分大小写。
+   - 切勿在远端已有 `AGENT_GUIDE.md` / `README.en.md` 的情况下，在本地又放一份未跟踪的小写 `agent_guide.md` / `readme_en.md`，否则 `sync.bat` 拉取时会触发保护性报错：`error: The following untracked working tree files would be overwritten by merge`。
+   - **安全自救 3 步**：这不是仓库损坏——先将冲突的本地未跟踪文件备份到仓库外 → 移走本地冲突文件 → 执行 `git pull --rebase --autostash origin main` 拉齐远端 → 若需保留本地修改，将备份内容写回对应已跟踪文件（保持与远端一致的大小写），再双击 `sync.bat` 推送。**全程严禁使用 `git push --force`。**

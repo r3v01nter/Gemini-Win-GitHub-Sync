@@ -12,8 +12,8 @@
 | :--- | :--- | :--- |
 | **用户刚发来仓库链接，尚未选定方案** | 仅读 `README.md`（或 `README.en.md`）+ 本文件 | **跳过**两份完整方案文档，先用 3–5 句话向用户通俗介绍两套方案的区别与日常用法，询问其选择 |
 | **用户选择方案一**（全类型文件 / 日常双击 `sync.bat` 零额度） | 仅读 [plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **跳过**方案二文档 |
-| **用户选择方案二**（在 Windows 版 Gemini 桌面端 Task 对话窗直传纯文本，消耗 Gemini 额度） | 仅读 [plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **跳过**方案一文档 |
-| **用户明确表示两套方案都要共存部署** | 先执行方案一，完成后再按需读取方案二 | 不要在同一轮对话中混杂两套方案的配置指令 |
+| **用户选择方案二**（在 Windows 版 Gemini 桌面端 Task 对话窗直传纯文本，消耗 Gemini 额度） | 仅读 [plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md)（配置 MCP 弹窗时同步参考 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)） | **跳过**方案一文档 |
+| **用户明确表示两套方案都要共存部署或遇到实操报错** | 按需读取 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)，先执行方案一再按需读取方案二 | 不要在同一轮对话中混杂两套方案的配置指令 |
 
 ---
 
@@ -37,10 +37,10 @@
 
 - **100% 仅使用官方标准工具与公开合法接口**：
   - **方案一**仅调用标准开源工具：Git for Windows（`https://git-scm.com/`）、GitHub CLI（`https://cli.github.com/`）与 Windows 原生 PowerShell 脚本，遵循标准 Git/HTTPS 认证协议。
-  - **方案二**仅调用 Windows 版 Gemini 桌面端官方提供的本地文件夹连接（Connected Local Folders）与 GitHub 官方托管远程 MCP Server（`https://api.githubcopilot.com/mcp/`），使用用户本人授权的单仓库最小权限 Fine-grained PAT（该官方 MCP 服务对所有免费及付费 GitHub 账号合法免费开放，不依赖 Copilot 订阅）。
+  - **方案二**仅调用 Windows 版 Gemini 桌面端官方提供的本地文件夹连接（Connected Local Folders）与 GitHub 官方托管远程 MCP Server（`https://api.githubcopilot.com/mcp/`），使用用户本人授权的 GitHub OAuth App（或最小权限认证）（该官方 MCP 服务对所有免费及付费 GitHub 账号合法免费开放，不依赖 Copilot 订阅）。
 - **明确不含任何违规或灰产行为**：
   - 不包含任何绕过地区/手机号验证、破解客户端、伪造令牌（Synthetic Token）、劫持 Cookie 或调用非官方逆向接口的内容。
-  - 所有本地文件访问与远端仓库写入均严格限定在**用户显式授权的单个文件夹与单个目标仓库**内。
+  - 所有本地文件访问与远端仓库写入均严格限定在**用户显式授权的单个文件夹与目标仓库**内。
 - **平台能力边界真实准确（截至 2026 年 12 月）**：
   - Gemini 官方内置 GitHub 集成仅支持只读导入与分析，不支持直接推送。
   - Windows 版 Gemini 桌面端支持本地文件夹连接、窗口共享与 `Alt + G` 悬浮窗，**不包含** Mac 版专属的 Computer Use（GUI 画面自动点击）。
@@ -51,7 +51,7 @@
 
 无论用户如何催促，AI Agent 在执行本仓库任何方案时都**严禁违反**以下红线：
 
-1. **零凭据暴露**：绝不向用户索要 GitHub PAT、账号密码或私钥；绝不将任何 Token、`.env`、`auth.json`、`*.pem`、`*.key` 写入脚本、配置文件、提交历史或聊天记录。
+1. **零凭据暴露**：绝不向用户索要 GitHub PAT、OAuth Client Secret、账号密码或私钥；绝不将任何 Token、`.env`、`auth.json`、`*.pem`、`*.key` 写入脚本、配置文件、提交历史或聊天记录。
 2. **私有优先原则**：绝不以“方便上传”为由要求用户将私有仓库（Private）改为公开（Public）；公开仓库既不会赋予只读插件写权限，还会导致隐私泄露。
 3. **禁止破坏性操作**：严禁执行 `git push --force`、`git reset --hard`、删除未授权目录文件，或调用 GitHub MCP 的删除类工具（如 `delete_file`）。
 4. **保护本地原文件**：方案二若执行“整理排版后上传”，默认仅将整理结果写入 GitHub 远端仓库；未经用户明确同意，严禁覆盖或删改用户本地原始文件。
@@ -61,7 +61,7 @@
 
 ## 5. 常见冲突处理指引 / Conflict Recovery Playbook (For Agents)
 
-当方案一与方案二（或 GitHub 网页端）混用导致 `git pull --rebase --autostash` 报 `untracked working tree files would be overwritten by merge`（常见于 Windows 大小写不敏感引发的 `agent_guide.md` vs `AGENT_GUIDE.md` 冲突）时：
+当方案一与方案二（或 GitHub 网页端）混用导致 `git pull --rebase --autostash` 报 `untracked working tree files would be overwritten by merge`（常见于 Windows 大小写不敏感引发的 `agent_guide.md` vs `AGENT_GUIDE.md` 冲突）时，详见 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)：
 
 1. **先说明原因安抚用户**：明确告知这是 Git 的防覆盖保护，并非本地脚本损坏。
 2. **先询问取舍，禁止擅自覆盖**：展示远端与本地版本差异，询问用户以远端为准还是以本地修改为准。
