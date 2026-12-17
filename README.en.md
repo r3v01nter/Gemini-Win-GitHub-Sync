@@ -1,8 +1,8 @@
 # Gemini-Win-GitHub-Sync
 
-[中文](./README.md) | [English](./README.en.md) | [🤖 AI Agent Guide & Compliance (AGENT_GUIDE.md)](./AGENT_GUIDE.md)
+[中文](./README.md) | [English](./README.en.md) | [Beginner Step-by-Step Guide](./STEP_BY_STEP_GUIDE.en.md) | [🤖 AI Agent Guide (AGENT_GUIDE.md)](./AGENT_GUIDE.md)
 
-A free, open-source toolkit and interactive AI Agent playbook for **Windows 10/11** users to safely sync local folders to **GitHub repositories** (private or public), offering two coexisting approaches: a **zero-quota local Git script** and **direct upload from the Gemini desktop chat window**.
+A free, open-source toolkit and interactive AI Agent playbook for **Windows 10/11** users to safely sync local folders to **GitHub repositories** (private or public), offering two coexisting approaches: a **zero-quota local Git script** and **direct upload from the Gemini desktop chat window** — complete with **beginner-friendly, bilingual step-by-step instructions written for both humans and AI Agents**.
 
 ---
 
@@ -14,7 +14,7 @@ This repository focuses on **smart quota offloading**—moving routine local-fol
 - Either use **Gemini Desktop Task mode + GitHub's official remote MCP** to organize and push text files directly using your abundant Gemini App quota (**0 Antigravity quota used**);
 - Or let an AI agent run a one-time setup to build a **local one-click Git sync script**, making all future daily uploads **0 AI quota** via native Git.
 
-Even if you are unfamiliar with Git or terminal commands, you can simply hand this repository link (or a plan file) directly to your AI Agent—built-in interactive rules guide the agent to send you a short parameter card and handle setup safely.
+Even if you are new to Git or terminals, just send this repository URL to your AI Agent: it will **ask how you want to use it first, then coach you one manual step at a time** (clearly telling you which app or webpage to open and which button to click, without asking for secrets).
 
 ---
 
@@ -25,12 +25,12 @@ Both plans are **free, support private repositories, and can coexist on the same
 | Dimension | Plan 1: Local Git + One-Click Script | Plan 2: Gemini Desktop Task + GitHub MCP |
 | :--- | :--- | :--- |
 | **Document** | [plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | [plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) |
-| **Best For** | Long-term backup & version control for all file types (code, Markdown, PDFs, images, archives) | **Organizing and pushing notes directly from the Gemini desktop chat window** |
+| **Best For** | Long-term backup & version control for all file types (code, Markdown, PDFs, images, archives, 300+ files) | **Uploading, reading repos, branching, PRs, and Issues directly from Gemini Desktop chat** |
 | **File Scope** | All file types (single file ≤ 100 MB) | Plain-text / Markdown / code files ≤ 100 KB (recommended ≤ 15 files per batch) |
 | **How It Works** | One-time AI setup for pre-flight checks, `.gitignore` safety rules, and script generation; native Git thereafter | Windows Gemini Desktop Task Connected Local Folders + GitHub official remote MCP (`https://api.githubcopilot.com/mcp/`) + OAuth App authorization |
 | **Cost** | **Free** (Git / GitHub private repos are free) | **Free** (Gemini Tasks available on eligible personal accounts; GitHub official MCP is free without Copilot) |
 | **Daily AI Quota** | **0 AI quota** (runs purely via local Git) | Uses **Gemini App quota**, **0 Antigravity quota** |
-| **How to Use Daily** | **Double-click `sync.bat`** in your folder and press Enter (or ask Antigravity to commit when needed) | Ask Gemini Desktop Task in natural language: *"Format and push these notes to GitHub"* |
+| **How to Use Daily** | **Double-click `sync.bat`** in your folder and press Enter | Ask Gemini Desktop Task in natural language in a new chat |
 
 ---
 
@@ -42,7 +42,9 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 | :--- | :--- | :--- |
 | [./README.md](./README.md) | Chinese overview: rationale, plan comparison, quick start, and file map | Chinese human readers; primary Agent entry |
 | [./README.en.md](./README.en.md) | English overview (1-to-1 mirror of the Chinese README) | English human readers; Agent entry |
-| [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent Guide**: token-saving read routing, compliance statement, and mandatory safety guardrails | **Required for AI Agents** (optional for humans) |
+| [./STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md) | **Chinese Beginner Step-by-Step Guide**: exact app/button clicks & human vs. Agent division of work | **Chinese beginners**; Agent coaching |
+| [./STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md) | **English Beginner Step-by-Step Guide** (1-to-1 mirror of the Chinese guide) | **English beginners**; Agent coaching |
+| [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent Guide**: token-saving read routing, manual coaching protocol, compliance statement, and safety guardrails | **Required for AI Agents** (optional for humans) |
 | [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) | **Hands-On Lessons & FAQ**: PowerShell BOM & bracket paths, sparse-checkout, Gemini Desktop OAuth setup for GitHub MCP, and dual-plan conflict prevention | Read when setting up MCP or troubleshooting |
 | [./plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **Plan 1 Full Guide & Task Spec**: local Git init, credential checks, and zero-quota `sync.bat` | Read **only** when the user picks Plan 1 |
 | [./plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **Plan 2 Full Guide & Task Spec**: Windows Gemini Task + GitHub official MCP setup & upload | Read **only** when the user picks Plan 2 |
@@ -52,25 +54,26 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 ## 3-Step Quick Start (No Command-Line Memorization Needed)
 
 1. **Pick a plan**: Choose **Plan 1** for all file types and 0 daily AI quota, or **Plan 2** to organize and push plain-text notes directly from Gemini Desktop Task mode (or set up both).
-2. **Send directly to your AI Agent**: Share this repository URL or the target plan file as-is with your AI Agent (use a local terminal agent like Antigravity for Plan 1; use Windows Gemini Desktop Task mode for Plan 2 daily uploads).
-3. **Fill the short card & confirm**: The agent will reply with a 2–6 line parameter card. Fill in your local folder path and repo details, review the pre-upload file checklist, and confirm to execute safely.
+2. **Send directly to your AI Agent**: Share this repository URL or [`STEP_BY_STEP_GUIDE.en.md`](./STEP_BY_STEP_GUIDE.en.md) with your AI Agent.
+3. **Follow one manual step at a time & confirm**: The agent tells you clearly which actions must be clicked manually in GitHub Web or Windows Gemini Desktop, waits for your confirmation after each step, and always shows a file checklist before pushing.
 
 ---
 
 ## 3 Essential Ground Rules Before You Start
 
-- **Gemini's built-in GitHub integration is currently read-only**: It imports and analyzes repositories but cannot push files directly—hence Plan 1 (local Git) or Plan 2 (custom GitHub MCP).
+- **Gemini's built-in GitHub integration is currently read-only**: Web and mobile cannot mount local folders or push files directly—use Windows Desktop with Plan 1 (local Git) or Plan 2 (custom GitHub MCP).
 - **Public does not mean writable**: Keep personal study notes and materials in a **Private** repository; making a repo Public never grants write access.
-- **Never place secrets in a synced folder**: Keep `.env`, `auth.json`, `*.pem`, `*.key`, API keys, and GitHub tokens out of connected directories. Enter OAuth credentials or PATs only in official connector settings, never in chat prompts.
+- **Never place secrets in a synced folder or chat**: Keep `.env`, `auth.json`, `*.pem`, `*.key`, API keys, OAuth secrets, and GitHub tokens out of connected directories and chat prompts. If leaked, immediately **Revoke** on GitHub.
 
 ---
 
 ## Instructions for AI Agents (Interactive Launch Rule)
 
-> When a user sends you this repository link or `README.en.md`, follow these rules and consult [AGENT_GUIDE.md](./AGENT_GUIDE.md):
-> 1. **Explain simply first**: Briefly explain the practical difference and daily usage of **Plan 1** (double-click `sync.bat`, 0 daily AI quota, all file types) vs. **Plan 2** (push plain-text files from Gemini Desktop chat, uses Gemini App quota) in plain language, then ask which plan the user wants.
-> 2. **Load on demand to save tokens**: Do **not** read both full plan documents up front. Once the user chooses a plan, read only the matching file (`plan1_local_git_agent_sync_2.md` or `plan2_gemini_desktop_task_github_mcp_1.md`).
-> 3. **Send the parameter card before acting**: If the user has not yet supplied paths or repository details, **never error out or guess**—output the concise parameter card from the chosen plan file verbatim, wait for the user's reply, and then run pre-flight checks.
+> When a user sends you this repository link or `README.en.md`, follow these rules and consult [AGENT_GUIDE.md](./AGENT_GUIDE.md) and [STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md):
+> 1. **Ask how the user wants to use it first**: Briefly compare **Plan 1** (double-click `sync.bat`, 0 daily AI quota, all file types) vs. **Plan 2** (Windows Gemini Desktop chat, uses Gemini App quota) in plain language, and **ask which plan they want** (or both).
+> 2. **Respect human-only steps & coach one step at a time**: Signing in to GitHub, creating a repo, running `gh auth login`, creating an OAuth App, and clicking Connect in Gemini Desktop require **manual human clicks**. Tell the user **which app/webpage to open → which button to click → what to enter → wait for them to reply "done"**, never pretending to automate these or asking for secrets.
+> 3. **Load on demand to save tokens**: Do **not** read both full plan documents up front. Once the user chooses a plan, read only the matching file.
+> 4. **Always confirm before writing**: Before any `git push` or MCP write call, show the `Add / Update / Skip` checklist and commit message and wait for explicit approval.
 
 ---
 

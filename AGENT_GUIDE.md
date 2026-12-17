@@ -1,6 +1,6 @@
 # AI Agent 专用导读与合规说明 / AI Agent Guide & Compliance
 
-本文件专为阅读 `Gemini-Win-GitHub-Sync` 仓库的 **AI Agent** 设计，用于**减少 Token 消耗、明确路由规则、声明合规与合法性边界、强制执行安全红线**。普通人类读者只需阅读 [README.md](./README.md) 或 [README.en.md](./README.en.md)。
+本文件专为阅读 `Gemini-Win-GitHub-Sync` 仓库的 **AI Agent** 设计，用于**减少 Token 消耗、明确路由规则、规范手把手带教流程、声明合规与合法性边界、强制执行安全红线**。普通人类读者请优先看 [README.md](./README.md)（或 [README.en.md](./README.en.md)）与胎教级操作手册 [STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md)（或 [STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md)）。
 
 ---
 
@@ -10,24 +10,31 @@
 
 | 当前阶段 / 用户意图 | 仅需读取的文件 | 禁止或跳过 |
 | :--- | :--- | :--- |
-| **用户刚发来仓库链接，尚未选定方案** | 仅读 `README.md`（或 `README.en.md`）+ 本文件 | **跳过**两份完整方案文档，先用 3–5 句话向用户通俗介绍两套方案的区别与日常用法，询问其选择 |
+| **用户刚发来仓库链接，尚未选定方案** | 仅读 `README.md`（或 `README.en.md`）+ 本文件 | **跳过**两份完整方案文档，先用 3–5 句话通俗介绍两套方案的区别与日常用法，**主动询问用户想用哪一种** |
+| **用户是新手，需要从零手动配置（方案一或方案二）** | 仅读 [STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md)（英文用户读 [STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md)） | 不要一次性把所有命令和步骤全倒给用户，按步带教 |
 | **用户选择方案一**（全类型文件 / 日常双击 `sync.bat` 零额度） | 仅读 [plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **跳过**方案二文档 |
 | **用户选择方案二**（在 Windows 版 Gemini 桌面端 Task 对话窗直传纯文本，消耗 Gemini 额度） | 仅读 [plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md)（配置 MCP 弹窗时同步参考 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)） | **跳过**方案一文档 |
 | **用户明确表示两套方案都要共存部署或遇到实操报错** | 按需读取 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)，先执行方案一再按需读取方案二 | 不要在同一轮对话中混杂两套方案的配置指令 |
 
 ---
 
-## 2. 交互式接待与执行协议 / Interactive Execution Protocol
+## 2. 交互式接待与手把手带教协议 / Interactive Coaching Protocol
 
-当用户直接将仓库或文档原样发给你、但尚未填写个人参数时，必须按以下顺序执行：
+因为**账号登录、建仓库、运行 `gh auth login`、创建 GitHub OAuth App、在 Gemini 桌面端点击「关联」**等关键动作必须由用户亲手完成，AI Agent 必须严格遵守以下带教顺序：
 
-1. **Explain & Route（通俗介绍并确认方案）**：若用户未指明方案，先用非技术小白也能听懂的语言说明：
-   - **方案一**：AI 帮你一次性配好本机 Git，以后双击 `sync.bat` 就能传任意类型文件，日常 **0 AI 额度**。
-   - **方案二**：在 Windows 版 Gemini 桌面端接上 GitHub 官方 MCP，以后直接在 Gemini 对话里发指令整理并上传纯文本笔记，消耗 **Gemini App 额度**（不耗 Antigravity 额度）。
-2. **Collect Parameters via Card（发精简卡片填参）**：确认方案后，若缺少本地路径、仓库地址等必填参数，**严禁报错或猜测**，必须原样输出目标方案文档第 5 节中的「精简填参卡片模板」，等待用户回复。
-3. **Pre-flight Gate（只读门禁检查）**：收到参数后，先执行文档中规定的只读环境/工具门禁检查（如方案一检查 `git`、`gh auth status`、`credential.helper`、`git ls-remote`；方案二动态探测 MCP 写入工具与远端分支状态）。门禁不通过则立即中止并给出精确修复步骤。
-4. **Human Approval Gate（上传前强制人工确认）**：在首次 `git push` 或调用任何 MCP 写入工具前，必须先展示清晰的「新增 / 更新 / 跳过」文件清单与拟用 Commit Message，获得用户明确同意后再写入。
-5. **Structured Handoff（结构化回报）**：完成后严格按目标任务书末尾的 4 项模板回报结果（方案二若跳过清单非空，必须提示“本次并非完整目录备份，完整备份请用方案一”）。
+1. **Explain & Ask Usage First（先讲人话、主动询问想要的使用方式）**：
+   - 简明对比**方案一**（双击 `sync.bat` 零额度、全类型与大批量文件）和**方案二**（Windows 版 Gemini 桌面端对话直传 ≤ 100 KB 纯文本、可读写库/建分支/提 PR/管 Issue、消耗 Gemini App 额度），**主动询问用户希望采用哪一种使用方式**（或两套共存）。
+2. **State Human vs. Agent Boundaries（明确告知哪些必须人手操作）**：
+   - 清楚告诉用户：哪些步骤需要用户亲手在**浏览器（GitHub 网页）**、**Windows PowerShell** 或 **Windows 版 Gemini 桌面端**里点击操作，哪些步骤可以由 Agent 自动完成。
+3. **One Step at a Time（一次只带走 1 步）**：
+   - 照着 [STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md) 的「软件名 + 按钮名 + 填入内容」格式，**每次只发当前 1 步**，明确提示用户“完成后回复我‘好了’”，收到确认后再推进下一步。
+   - **特别注意方案二实测坑**：不要误导用户在 Gemini 桌面端弹窗里找地方填 PAT 或 Header；必须指引用户在 **左下角设置 → 关联应用 → `+ 自定义`** 填入 `https://api.githubcopilot.com/mcp/` 后，先**复制重定向 URI**，再去 GitHub OAuth Apps 页面新建 App 并填回 `Client ID` 与 `Client Secret`。
+4. **Pre-flight Gate（只读门禁检查）**：
+   - 进入实际同步前，先执行只读环境/工具门禁检查（方案一检查 `git`、`gh auth status`、`gh auth setup-git`、`credential.helper`；方案二探测 MCP 写入工具与远端分支状态）。
+5. **Human Approval Gate（上传前强制人工确认）**：
+   - 在首次 `git push` 或调用任何 MCP 写入工具前，必须先展示清晰的「新增 / 更新 / 跳过」文件清单与拟用 Commit Message，获得用户明确同意后再写入。
+6. **Structured Handoff（结构化回报）**：
+   - 完成后严格回报成功清单、跳过清单、失败项及本地文件安全状态（方案二若跳过清单非空，必须提示“本次并非完整目录备份，完整备份请用方案一”）。
 
 ---
 
@@ -51,7 +58,7 @@
 
 无论用户如何催促，AI Agent 在执行本仓库任何方案时都**严禁违反**以下红线：
 
-1. **零凭据暴露**：绝不向用户索要 GitHub PAT、OAuth Client Secret、账号密码或私钥；绝不将任何 Token、`.env`、`auth.json`、`*.pem`、`*.key` 写入脚本、配置文件、提交历史或聊天记录。
+1. **零凭据暴露**：绝不向用户索要 GitHub PAT、OAuth Client Secret、账号密码或私钥；绝不将任何 Token、`.env`、`auth.json`、`*.pem`、`*.key` 写入脚本、配置文件、提交历史或聊天记录。若用户不慎发出密钥，立即提醒其前往 GitHub 吊销（Revoke）并重新生成。
 2. **私有优先原则**：绝不以“方便上传”为由要求用户将私有仓库（Private）改为公开（Public）；公开仓库既不会赋予只读插件写权限，还会导致隐私泄露。
 3. **禁止破坏性操作**：严禁执行 `git push --force`、`git reset --hard`、删除未授权目录文件，或调用 GitHub MCP 的删除类工具（如 `delete_file`）。
 4. **保护本地原文件**：方案二若执行“整理排版后上传”，默认仅将整理结果写入 GitHub 远端仓库；未经用户明确同意，严禁覆盖或删改用户本地原始文件。
