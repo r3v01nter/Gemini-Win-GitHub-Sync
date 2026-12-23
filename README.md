@@ -86,6 +86,7 @@
 - **对应文档与模板**：[`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md)、[`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml)、[`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **能做什么**：Gemini 只管把成品（散文件、文件夹或 `.zip` 压缩包）存进 Google Drive 的 `GitHub_Outbox/<仓库名>/`；之后无论电脑是否开机，都能在**手机 GitHub App / 浏览器点 `Run workflow`** 由 GitHub Actions + `rclone` 自动拉取（可安全解压 `.zip`、防路径穿越/敏感文件/大小写撞名）并原生 `git push`；电脑开机时也可用本机 `robocopy` 桥接脚本单向增量同步到本地独立 Git 仓库。
 - **日常额度消耗**：**0 Antigravity 额度**（公开仓库 Actions 免费无限用，私有仓库每月免费 2,000 分钟）。
+- **日常交互时序（重要）**：**先让 Gemini 全部做完并存进云盘 → AI 提醒你 → 你再打开手机 GitHub App 点「运行工作流」→ 点完确认直接关 App**（切勿提前运行或误点取消）。
 - **关键避坑**：**严禁把 `.git` 目录直接放进 `G:` 盘**；Google Drive 桌面版缓存建议迁到机械盘/大空间盘以防占满 C 盘，并确保把中转文件夹共享给 **Service Account 邮箱**（不是你自己的 Gmail 地址）。
 
 ---
@@ -174,6 +175,7 @@ Gemini-Win-GitHub-Sync/
 > 3. **按需读取，禁止整仓通读**：用户选定方案前，不要一次性读取三份完整方案文档，且**默认跳过历史旧版 `docs/archive/plan1_local_git_agent_sync_1.md`**；选定后再按需读取对应正式主文档。
 > 4. **最简人机接力**：能用 `gh` CLI 一行命令搞定的步骤（如 `gh secret set`、`gh workflow run`），优先直接给用户复制粘贴跑；涉及密钥文件时用本地管道 `Get-Content -Raw -LiteralPath "<json>" | gh secret set ...` 直传，**严禁要求用户把密钥发进聊天框**。
 > 5. **写入远端前强制确认清单**：无论是 `git push` 还是 MCP 写入工具，必须先展示「新增 / 更新 / 跳过」清单与 Commit Message，经用户确认后再执行。
+> 6. **方案三收尾提醒（先产出、后运行）**：每次把全部文件存进 Google Drive 的 `GitHub_Outbox/<仓库名>/` 后，必须主动提醒用户**现在再**打开手机 GitHub App 点「运行工作流」完成推送，并说明**点完确认即可直接关闭 App（不要点取消）**，附上 `https://github.com/<用户名>/<仓库名>/actions` 直达链接。
 
 ---
 

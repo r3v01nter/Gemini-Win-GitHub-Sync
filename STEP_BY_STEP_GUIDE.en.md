@@ -153,8 +153,12 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
    ```
 3. Move or delete the downloaded `.json` key file afterwards.
 
-### Step 5: Trigger From Your Phone Anytime
-- Drop files or `.zip` archives into `GitHub_Outbox/<repo-name>` → open **GitHub Mobile App → Actions → Sync from Google Drive → Run workflow** (~25 seconds, even when your PC is off).
+### Step 5: Daily Timing Rule (⚠️ Finish the AI Chat FIRST, Then Run!)
+- **Do not reverse the order**: Do **not** trigger the workflow mid-conversation before all files finish uploading, and do **not** sit watching the GitHub app while it runs! Follow this exact 3-step loop:
+  1. **Let Gemini finish completely**: Wait until Gemini explicitly confirms **"all files are now saved in `GitHub_Outbox/<repo-name>/`."**
+  2. **Trigger once manually**: Open the **GitHub Mobile App** (or visit `https://github.com/<user>/<repo>/actions`) → open **`Sync from Google Drive`** → tap **`Run workflow`** → confirm.
+  3. **Close the app right away**: **Do not tap Cancel inside the run.** You can immediately switch away or close the app—GitHub's cloud runner finishes in ~20–30 seconds and turns green `✓` even when your PC is powered off.
+- *(Optional hands-off mode: uncomment the `schedule` block in `.github/workflows/sync-from-gdrive.yml` to poll automatically every 1–3 hours.)*
 
 ---
 

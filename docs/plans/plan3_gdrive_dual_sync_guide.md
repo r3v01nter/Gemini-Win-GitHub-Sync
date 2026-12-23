@@ -84,6 +84,12 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 
 ## 第五步：电脑关机时，用手机一键触发同步（通道一）
 
+> **⚠️ 日常交互时序铁律（非常重要，先产出后运行！）**
+> 1. **不要边对话边运行**：等 AI 把所有成品**全部**写完并确认已存入 `GitHub_Outbox/<仓库名>/` 之后，**再去点运行**。
+> 2. **点完确认直接退出 App**：点击「运行工作流」确认后，**切勿误点任务页里的「取消 / Cancel」**；可直接关闭或切走手机 App，GitHub 云端会在 20–30 秒内自动跑完变绿勾 `✓`。
+> 3. **给 Gemini 的收尾提示词（可固定放进指令里）**：
+>    > “每次你把全部文件存进 Google 云端硬盘的 `GitHub_Outbox/<仓库名>/` 后，请在回复末尾明确提醒我：现在可以打开手机 GitHub App → Actions → `Sync from Google Drive` → 点「运行工作流」完成推送，并提醒我点完确认即可关闭 App。”
+
 1. **手机 GitHub App**：进入对应仓库 → **Actions** → **Sync from Google Drive** → **Run workflow** → 按需修改选项（如取消勾选 `unzip_archives` 可保留 `.zip` 原包）→ 确认运行。
 2. **手机浏览器**：访问 `https://github.com/<你的用户名>/<仓库名>/actions` → 点进 **Sync from Google Drive** → **Run workflow**。
 

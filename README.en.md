@@ -86,6 +86,7 @@ To avoid confusion, **Plan 1** and **Plan 2** are described separately below. Th
 - **Guide & Templates**: [`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md), [`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml), [`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **What it handles**: Save Gemini outputs (loose files, folders, or `.zip` archives) into `GitHub_Outbox/<repo>/` on Google Drive; then tap **Run workflow** in the GitHub Mobile App / browser to pull via GitHub Actions + `rclone` (safe `.zip` extraction, zip-bomb/secret/case-collision guards) and push natively—even when your PC is off. On Windows, you can also bridge `G:` Drive → a separate local Git repo via `robocopy`.
 - **Daily AI quota**: **0 Antigravity quota** (GitHub Actions is unlimited/free for public repos, 2,000 mins/month free for private repos).
+- **Daily timing rule (crucial)**: **Wait for Gemini to finish saving all files first → Gemini reminds you → open GitHub Mobile App and tap Run workflow → close the app right away** (do not trigger mid-chat or tap Cancel).
 - **Key gotchas**: **Never put `.git` inside `G:` Drive**; move Google Drive Desktop's cache off `C:` onto a larger drive; and make sure you share the folder with the **Service Account email** (not your own Gmail address).
 
 ---
@@ -174,6 +175,7 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 > 3. **Load on demand to save tokens**: Do **not** read all three full plan documents up front, and **always skip legacy `docs/archive/plan1_local_git_agent_sync_1.md`**. Once the user chooses a plan, read only the matching primary file.
 > 4. **Use copy-paste CLI relays whenever possible**: Prefer giving the user a 1-line `gh` command (e.g. `Get-Content -Raw -LiteralPath "<key.json>" | gh secret set ...`) rather than fragile web forms. **Never ask the user to paste secrets into chat.**
 > 5. **Always confirm before writing**: Before any `git push` or MCP write call, show the `Add / Update / Skip` checklist and commit message and wait for explicit approval.
+> 6. **Plan 3 post-delivery handoff**: After saving **all** files into `GitHub_Outbox/<repo>/`, explicitly tell the user to open GitHub Mobile App and tap `Run workflow` **now**, note they can immediately close the app (do not tap Cancel), and link `https://github.com/<user>/<repo>/actions`.
 
 ---
 
