@@ -92,6 +92,10 @@ jobs:
           RCLONE_CONF="${RUNNER_TEMP}/rclone.conf"
           RAW_DIR="${RUNNER_TEMP}/gdrive_raw"
 
+          CLEAN_FOLDER_ID="$(printf '%s' "${GDRIVE_FOLDER_ID}" | tr -d '[:space:]')"
+          echo "[DEBUG] CLEAN_FOLDER_ID length: ${#CLEAN_FOLDER_ID}"
+          rclone version | head -n 1
+
           printf '%s' "${GDRIVE_SA_JSON}" > "${SA_FILE}"
           chmod 600 "${SA_FILE}"
 
@@ -100,7 +104,7 @@ jobs:
           type = drive
           scope = drive.readonly
           service_account_file = ${SA_FILE}
-          root_folder_id = ${GDRIVE_FOLDER_ID}
+          root_folder_id = ${CLEAN_FOLDER_ID}
           EOF
           chmod 600 "${RCLONE_CONF}"
 
@@ -120,8 +124,20 @@ jobs:
             RCLONE_ARGS+=(--drive-skip-gdocs)
           fi
 
-          echo "[DEBUG] Files visible in gdrive_outbox:"
-          rclone lsf -R "gdrive_outbox:" "${RCLONE_ARGS[@]}" || true
+          echo "[DEBUG] lsf with root_folder_id (with skip-gdocs):"
+          rclone lsf -R "gdrive_outbox:" "${RCLONE_ARGS[@]}" -v 2>&1 || true
+          echo "[DEBUG] lsf with root_folder_id (NO skip-gdocs):"
+          rclone lsf -R "gdrive_outbox:" --config "${RCLONE_CONF}" -v 2>&1 || true
+          echo "[DEBUG] lsf with drive-shared-with-me (NO root_folder_id):"
+          cat > "${RUNNER_TEMP}/rclone_swm.conf" <<EOF
+          [gdrive_swm]
+          type = drive
+          scope = drive.readonly
+          service_account_file = ${SA_FILE}
+          EOF
+          chmod 600 "${RUNNER_TEMP}/rclone_swm.conf"
+          rclone lsf -R "gdrive_swm:" --config "${RUNNER_TEMP}/rclone_swm.conf" --drive-shared-with-me -v 2>&1 || true
+          rm -f "${RUNNER_TEMP}/rclone_swm.conf"
           echo "[INFO] Downloading files from gdrive_outbox..."
           rclone copy "gdrive_outbox:" "${RAW_DIR}" "${RCLONE_ARGS[@]}"
 
