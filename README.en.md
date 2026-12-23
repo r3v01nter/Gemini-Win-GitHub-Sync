@@ -29,12 +29,12 @@ All real-world gotchas encountered during setup (PowerShell 5.1 encoding, bracke
 
 ---
 
-## 30-Second Decision Guide (Recommendation Ratings)
+## 30-Second Quick Pick: By Device
 
-- **First-time beginner wanting the most reliable, 0 AI quota setup** → Start with **Plan 1 (Rating: ★★★★★)**
-- **Want to read/edit plain-text notes and manage your repo/PRs/Issues directly in chat** → Set up **Plan 2 (Rating: ★★★★☆ — requires a one-time 2-minute OAuth App setup)**
-- **Long-term power setup (bulk/binary backup + conversational repo management)** → **Coexist All Plans (Rating: ★★★★★ Best Overall)**
-- **Want to push deliverables or `.zip` archives from Google Drive to GitHub from your phone—even when your PC is off** → Set up **Plan 3 (Rating: ★★★★★ Best for mobile/cloud, end-to-end verified)**
+- **【PC / Desktop】Simplest & most reliable daily backup** → **Plan 1 (Rating: ★★★★★)**: drop files in your local folder → double-click `sync.bat`, **0 AI quota**.
+- **【PC / Desktop】Chat-based editing, link fixes, PRs & Issues** → **Plan 2 (Rating: ★★★★☆)**: Windows Gemini Desktop Task mode + GitHub OAuth MCP (2-min one-time OAuth setup).
+- **【Mobile / PC Off】Push bulk files or `.zip` archives anytime** → **Plan 3 (Rating: ★★★★★)**: save to Google Drive `GitHub_Outbox/<repo>/` → **after AI finishes saving all files** → tap `Run workflow` in GitHub Mobile App (then close the app right away).
+- **Best overall setup**: **Coexist all three (★★★★★)**—just start a chat with **`[PC]`** or **`[Mobile]`** so the AI always gives you the exact right channel!
 
 > **Use the Right AI Window**:
 > - **Plan 1 initial setup**: Give this repo to a **local terminal agent** (such as Antigravity) so it can generate scripts directly; a plain web chat can only coach you verbally step by step.
@@ -176,6 +176,7 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 > 4. **Use copy-paste CLI relays whenever possible**: Prefer giving the user a 1-line `gh` command (e.g. `Get-Content -Raw -LiteralPath "<key.json>" | gh secret set ...`) rather than fragile web forms. **Never ask the user to paste secrets into chat.**
 > 5. **Always confirm before writing**: Before any `git push` or MCP write call, show the `Add / Update / Skip` checklist and commit message and wait for explicit approval.
 > 6. **Plan 3 post-delivery handoff**: After saving **all** files into `GitHub_Outbox/<repo>/`, explicitly tell the user to open GitHub Mobile App and tap `Run workflow` **now**, note they can immediately close the app (do not tap Cancel), and link `https://github.com/<user>/<repo>/actions`.
+> 7. **Device tag & split-window workflow**: If the user doesn't specify `[PC]` or `[Mobile]` when asking about paths or mobile actions, confirm their device in one line first (never show `D:` / `G:` paths on mobile). For large projects, suggest splitting a **Creation Chat** (saves files + outputs a short handoff note) from a **Sync Chat** (handles pushing & logs only). See [AGENT_GUIDE.md](./AGENT_GUIDE.md) section 2.5.
 
 ---
 

@@ -170,6 +170,31 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
 
 ---
 
+## Daily Anti-Confusion Habit: Device Tag + Split Windows (Recommended)
+
+1. **Tag your device at the start of a chat**:
+   - Start with **`[PC]`** or **`[Mobile]`** so the AI immediately uses the right pipeline (never giving `D:` / `G:` paths when you're on your phone).
+2. **Split your "Creation Chat" from your "Sync Chat" (keeps context clean)**:
+   - Paste these short rules once (replace `<user>/<repo>` with your repo):
+
+   **① Creation Chat (writes files only, never pushes)**:
+   ```markdown
+   This chat only generates content and saves files—do not run Git/GitHub pushes or debug workflows.
+   - Save all outputs to Google Drive `GitHub_Outbox/<repo>/` (or the local synced folder on PC).
+   - Only after ALL files are saved, end with:
+     "[READY TO SYNC] Saved [X] file(s) to [path]. Hand off to the Sync Chat, or open https://github.com/<user>/<repo>/actions and tap Run workflow (close the app after confirming; do not tap Cancel)."
+   ```
+
+   **② Sync Chat (handles pushing & logs only, never edits content)**:
+   ```markdown
+   You are my dedicated sync assistant for `<user>/<repo>`. Never modify creative/project content.
+   - Mobile / PC off: verify files are in `GitHub_Outbox/<repo>/`, then remind me to tap Actions → `Sync from Google Drive` → `Run workflow`.
+   - On PC: remind me to double-click `sync.bat` (0 AI quota); only use MCP for small plain text after showing a checklist.
+   - Log date, commit SHA / run status, file list, and skipped items after each run.
+   ```
+
+---
+
 ## Coaching Rules for AI Agents
 
 > 1. **Never pretend you can automate manual UI/auth steps** (signing in, running `gh auth login`, creating an OAuth App, enabling Drive API, sharing folders, clicking Connect in Gemini Desktop).
