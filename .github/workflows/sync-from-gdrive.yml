@@ -124,20 +124,8 @@ jobs:
             RCLONE_ARGS+=(--drive-skip-gdocs)
           fi
 
-          echo "[DEBUG] lsf with root_folder_id (with skip-gdocs):"
-          rclone lsf -R "gdrive_outbox:" "${RCLONE_ARGS[@]}" -v 2>&1 || true
-          echo "[DEBUG] lsf with root_folder_id (NO skip-gdocs):"
-          rclone lsf -R "gdrive_outbox:" --config "${RCLONE_CONF}" -v 2>&1 || true
-          echo "[DEBUG] lsf with drive-shared-with-me (NO root_folder_id):"
-          cat > "${RUNNER_TEMP}/rclone_swm.conf" <<EOF
-          [gdrive_swm]
-          type = drive
-          scope = drive.readonly
-          service_account_file = ${SA_FILE}
-          EOF
-          chmod 600 "${RUNNER_TEMP}/rclone_swm.conf"
-          rclone lsf -R "gdrive_swm:" --config "${RUNNER_TEMP}/rclone_swm.conf" --drive-shared-with-me -v 2>&1 || true
-          rm -f "${RUNNER_TEMP}/rclone_swm.conf"
+          echo "[DEBUG] Files visible in gdrive_outbox:"
+          rclone lsf -R "gdrive_outbox:" "${RCLONE_ARGS[@]}" 2>&1 || true
           echo "[INFO] Downloading files from gdrive_outbox..."
           rclone copy "gdrive_outbox:" "${RAW_DIR}" "${RCLONE_ARGS[@]}"
 
