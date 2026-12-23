@@ -1,0 +1,104 @@
+# Google Drive 中转 + GitHub Actions / 本机双通道同步配置指南
+
+## 架构总览
+
+Gemini 生成的所有成品不再直写易断线的本机连接目录，也不再受限于 GitHub MCP 单批 100 文件/小文件上限，而是统一存入 Google Drive 中转目录：
+
+```text
+Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
+                    │
+                    ├── 通道一（电脑关机可用）：手机 GitHub App / 浏览器点 Run workflow
+                    │       └── GitHub Actions + rclone ──▶ git push ──▶ GitHub 仓库
+                    │
+                    └── 通道二（电脑开机可用）：本机运行 sync.bat / sync.ps1
+                            └── robocopy 单向增量拷贝 ──▶ 本地独立 Git 仓库 ──▶ git push ──▶ GitHub 仓库
+```
+
+> **铁律**：**严禁将 `.git` 目录直接放进 `G:` 盘**（Google Drive 文件流会导致 `.git/index` 锁死或对象损坏）。本机同步必须通过 `robocopy` 单向拷贝到独立本地磁盘仓库。
+> **非破坏性原则**：两条通道默认都不启用 `--delete` / `/MIR` / `/PURGE`，不会误删仓库已有文件，也不会自动清空你的 Google Drive 5 TB 备份。
+
+---
+
+## 第一步：在 Google Drive 建立中转目录并获取 Folder ID
+
+1. 打开网页版 [Google Drive](https://drive.google.com/)。
+2. 在「我的云端硬盘」根目录下新建文件夹：`GitHub_Outbox`。
+3. 进入 `GitHub_Outbox`，按你的 GitHub 仓库名新建子文件夹，例如：`GitHub_Outbox/<仓库名>`。
+4. 点进这个子文件夹，看浏览器地址栏：
+   ```text
+   https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz123456
+   ```
+5. 复制 `/folders/` 后面的那一串字符（不要带 `?` 后面的参数），这就是你的 **`GDRIVE_FOLDER_ID`**。
+
+---
+
+## 第二步：在 Google Cloud 创建只读 Service Account 并下载密钥
+
+使用 **Service Account（服务账号）** 的好处是：**长期有效（不会像测试态个人 OAuth 那样 7 天过期）**，且**只能访问你显式共享给它的那一个文件夹**。
+
+> **账号提示**：个人 Gmail 账号可正常创建 JSON 密钥；部分公司/学校 Workspace 组织账号可能默认禁用了服务账号密钥创建策略。
+
+1. 打开 [Google Cloud Console](https://console.cloud.google.com/)，登录你的 Google 账号。
+2. **新建项目**：左上角项目下拉框 → **新建项目（New Project）** → 命名为 `gdrive-github-sync` → 创建并切换到该项目。
+3. **启用 Google Drive API**：左侧菜单 **API 和服务（APIs & Services） → 库（Library）** → 搜索 `Google Drive API` → 点击 **启用（Enable）**。
+4. **创建 Service Account**：左侧菜单 **IAM 和管理（IAM & Admin） → 服务账号（Service Accounts）** → **+ 创建服务账号（Create Service Account）** → 名称填 `github-actions-reader` → 点击 **创建并继续** → 权限步骤直接点 **完成（Done）**（不需要授予项目级角色）。
+5. **记录邮箱并下载 JSON 密钥**：
+   - 复制刚生成的服务账号邮箱（形如 `github-actions-reader@gdrive-github-sync.iam.gserviceaccount.com`）。
+   - 点进该服务账号 → **密钥（Keys）** → **添加密钥（Add Key）** → **创建新密钥（Create new key）** → 选择 **JSON** → **创建**。
+   - **安全提醒**：切勿把下载的 `.json` 文件放进任何 Git 仓库、中转目录或发到聊天窗口。
+
+---
+
+## 第三步：只把目标中转目录共享给服务账号
+
+1. 回到 Google Drive，右键点击 **`GitHub_Outbox/<仓库名>`** → **共享（Share）**。
+2. 粘贴第二步复制的服务账号邮箱。
+3. 权限务必选择 **查看者（Viewer）**（只读，最小权限）。
+4. 取消勾选「通知用户」，点击 **共享**。
+
+此时该服务账号**只能读取这一个文件夹**，完全看不到你 5 TB 云盘里的其他任何文件。
+
+---
+
+## 第四步：在 GitHub 仓库启用 Workflow 并填写 Secrets
+
+1. 将 `.github/workflows/sync-from-gdrive.yml` 提交到目标 GitHub 仓库。
+2. 进入该仓库的 **Settings → Secrets and variables → Actions**。
+3. 在 **Secrets** 标签页点击 **New repository secret**，依次添加：
+   - `GDRIVE_SA_JSON`：用记事本打开第二步下载的 `.json` 文件，全选复制完整 JSON 文本粘贴进去。
+   - `GDRIVE_FOLDER_ID`：粘贴第一步获取的文件夹 ID。
+4. （可选）在 **Variables** 标签页点击 **New repository variable**：
+   - `TARGET_SUBDIR`：若希望默认落盘到仓库指定子目录（例如 `inbox/gemini/待交付`），填在这里；落盘到根目录则留空。
+5. 配好后，建议将本机下载目录里的 `.json` 密钥文件移入加密保险箱或删除。
+
+> **费用参考**：公开仓库 GitHub Actions **免费无限额度**；私有仓库每月免费 **2,000 分钟**（普通文档同步一次约 20–40 秒，足够日常使用）。
+
+---
+
+## 第五步：电脑关机时，用手机一键触发同步（通道一）
+
+1. **手机 GitHub App**：进入对应仓库 → **Actions** → **Sync from Google Drive** → **Run workflow** → 按需修改选项（如取消勾选 `unzip_archives` 可保留 `.zip` 原包）→ 确认运行。
+2. **手机浏览器**：访问 `https://github.com/<你的用户名>/<仓库名>/actions` → 点进 **Sync from Google Drive** → **Run workflow**。
+
+> **小提示**：
+> - 启用 `unzip_archives` 时，工作流会自动解码 Windows 中文压缩包文件名，并拦截路径穿越、`.git`/`.github`、> 95 MB 文件、总解压超 500 MB 的压缩炸弹、常见敏感文件名、疑似真实密钥以及 Windows 大小写同名冲突。
+> - 旧 `.zip` 留在中国/海外云盘中转目录里不会造成重复提交（文件内容未变时 Git 无差异），但每次运行会多花几秒下载与校验时间；确认推送成功后可按需归档旧压缩包。
+
+---
+
+## 第六步：电脑开机时，使用本机 `sync.ps1` 同步（通道二）
+
+1. 将 [sync_gdrive_bridge_example.ps1](./sync_gdrive_bridge_example.ps1) 中的桥接片段粘贴到你本机 `sync.ps1` 的 `git add / commit / push` 之前（注意 **`sync.ps1` 必须保持 UTF-8 with BOM 编码**）。
+2. 脚本已自动兼容中文界面（`G:\我的云端硬盘\GitHub_Outbox`）与英文界面（`G:\My Drive\GitHub_Outbox`），以及路径中的 `[12]` 方括号（统一使用 `-LiteralPath`）。
+3. **离线容错**：如果某天没启动 Google Drive 桌面版（`G:` 盘未挂载），脚本会打印黄色提示并**跳过云盘桥接，继续正常推送你本机已有的 Git 修改**，不会中断日常本机同步。
+4. 建议在 Google Drive 桌面端偏好设置中将**本地缓存目录迁到机械盘/大空间盘**（如 `X:\GoogleDriveLocalCache`），避免占用 C 盘空间。
+
+---
+
+## 常见问题排查
+
+- **Workflow 提示 `Missing secret`**：检查 Secret 名称拼写是否严格为 `GDRIVE_SA_JSON` 和 `GDRIVE_FOLDER_ID`。
+- **Workflow 拉不到文件（0 变更）**：确认共享给服务账号的是 `GitHub_Outbox/<仓库名>` 本身，且邮箱与 Folder ID 完全一致。
+- **Workflow 报 `[SENSITIVE_NAME:...]` / `[SUSPECTED_SECRET]` / `[CASE_COLLISION...]` / `[SIZE>95MB]`**：安全或 Windows 大小写防撞拦截已生效，按报错路径回 Google Drive 中转目录排查后重新触发。
+- **开启 `export_google_docs` 仍想导出为 `.md`**：Ubuntu 自带 apt 源的 `rclone` 版本可能较旧；默认配置已使用兼容性最好的 `docx,xlsx,pptx,pdf`。如需导出 Markdown，请在 Workflow 安装步骤改为下载官方最新 `rclone` 后再将格式改为 `md,csv,pptx,pdf`。
+- **本机提示未检测到 `G:` 盘**：启动 Google Drive 桌面版待 `G:` 盘挂载后再跑一次即可；期间本机仓库未被修改。
