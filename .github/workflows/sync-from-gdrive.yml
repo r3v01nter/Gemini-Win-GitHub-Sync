@@ -108,7 +108,6 @@ jobs:
 
           RCLONE_ARGS=(
             --config "${RCLONE_CONF}"
-            --fast-list
             --transfers 4
             --checkers 8
           )
@@ -121,6 +120,9 @@ jobs:
             RCLONE_ARGS+=(--drive-skip-gdocs)
           fi
 
+          echo "[DEBUG] Files visible in gdrive_outbox:"
+          rclone lsf -R "gdrive_outbox:" "${RCLONE_ARGS[@]}" || true
+          echo "[INFO] Downloading files from gdrive_outbox..."
           rclone copy "gdrive_outbox:" "${RAW_DIR}" "${RCLONE_ARGS[@]}"
 
       - name: Unpack ZIPs (optional) and run security/size/case guardrails

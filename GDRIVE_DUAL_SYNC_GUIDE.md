@@ -65,8 +65,13 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 1. 将 `.github/workflows/sync-from-gdrive.yml` 提交到目标 GitHub 仓库。
 2. 进入该仓库的 **Settings → Secrets and variables → Actions**。
 3. 在 **Secrets** 标签页点击 **New repository secret**，依次添加：
-   - `GDRIVE_SA_JSON`：用记事本打开第二步下载的 `.json` 文件，全选复制完整 JSON 文本粘贴进去。
-   - `GDRIVE_FOLDER_ID`：粘贴第一步获取的文件夹 ID。
+   - `GDRIVE_SA_JSON`：用记事本打开第二步下载的 `.json` 文件，**`Ctrl + A` 全选复制（必须包含最外层 `{` 和 `}`）**粘贴进去。
+   - `GDRIVE_FOLDER_ID`：粘贴第一步获取的**子文件夹 ID**（务必双击点进 `<仓库名>` 文件夹内部再复制地址栏 `/folders/` 后的 ID，不要误复制上一级 `GitHub_Outbox` 的 ID）。
+   - **免网页报错快捷写法（推荐）**：如果浏览器开了自动翻译，复制 Secret 名称容易混入空格/符号导致报错。可直接在 PowerShell 用 `gh` CLI 一键写入（密钥不经过聊天框）：
+     ```powershell
+     gh secret set GDRIVE_FOLDER_ID --repo <你的用户名>/<仓库名> --body "<子文件夹ID>"
+     Get-Content -Raw -LiteralPath "<本地json密钥文件路径>" | gh secret set GDRIVE_SA_JSON --repo <你的用户名>/<仓库名>
+     ```
 4. （可选）在 **Variables** 标签页点击 **New repository variable**：
    - `TARGET_SUBDIR`：若希望默认落盘到仓库指定子目录（例如 `inbox/gemini/待交付`），填在这里；落盘到根目录则留空。
 5. 配好后，建议将本机下载目录里的 `.json` 密钥文件移入加密保险箱或删除。
@@ -91,14 +96,19 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 1. 将 [sync_gdrive_bridge_example.ps1](./sync_gdrive_bridge_example.ps1) 中的桥接片段粘贴到你本机 `sync.ps1` 的 `git add / commit / push` 之前（注意 **`sync.ps1` 必须保持 UTF-8 with BOM 编码**）。
 2. 脚本已自动兼容中文界面（`G:\我的云端硬盘\GitHub_Outbox`）与英文界面（`G:\My Drive\GitHub_Outbox`），以及路径中的 `[12]` 方括号（统一使用 `-LiteralPath`）。
 3. **离线容错**：如果某天没启动 Google Drive 桌面版（`G:` 盘未挂载），脚本会打印黄色提示并**跳过云盘桥接，继续正常推送你本机已有的 Git 修改**，不会中断日常本机同步。
-4. 建议在 Google Drive 桌面端偏好设置中将**本地缓存目录迁到机械盘/大空间盘**（如 `X:\GoogleDriveLocalCache`），避免占用 C 盘空间。
+4. 建议在 Google Drive 桌面端偏好设置中将**本地缓存目录迁到机械盘/大空间盘**（如 `X:\GoogleDriveLocalCache`），既避免占用 C 盘空间，也能让 Windows「此电脑」里的 `G:` 盘正确显示你的云端总容量（例如 `5.00 TB` 而非被 C 盘容量截断）。
 
 ---
 
 ## 常见问题排查
 
+- **Workflow 提示 `Error 403: Google Drive API has not been used in project ... or it is disabled`**：下载密钥的那个 Google Cloud 项目尚未启用 `Google Drive API`；直接点开报错日志里给出的 `activationUrl`，点击 **启用（Enable）**，等 10–30 秒重跑即可。
+- **网页填写 Secret 报错 `密钥名称只能包含字母数字字符...`**：浏览器自动翻译或复制粘贴时混入了空格/冒号；关闭翻译后手动输入 `GDRIVE_FOLDER_ID` / `GDRIVE_SA_JSON`，或改用第四步的 `gh secret set` 命令一键写入。
 - **Workflow 提示 `Missing secret`**：检查 Secret 名称拼写是否严格为 `GDRIVE_SA_JSON` 和 `GDRIVE_FOLDER_ID`。
-- **Workflow 拉不到文件（0 变更）**：确认共享给服务账号的是 `GitHub_Outbox/<仓库名>` 本身，且邮箱与 Folder ID 完全一致。
+- **Workflow 运行全绿但显示 `Staged 0 file(s)`**：
+  1. 确认共享给服务账号的是 `GitHub_Outbox/<仓库名>` 本身，且 `GDRIVE_FOLDER_ID` 对应的是子文件夹而非父级 `GitHub_Outbox`；
+  2. 确认文件已在**网页版** Google Drive 看到（若刚从本机 `G:` 盘写入，桌面端可能尚未上传完成）；
+  3. 本工作流已移除 `--fast-list` 并会打印 `[DEBUG] Files visible in gdrive_outbox:` 方便排查。
 - **Workflow 报 `[SENSITIVE_NAME:...]` / `[SUSPECTED_SECRET]` / `[CASE_COLLISION...]` / `[SIZE>95MB]`**：安全或 Windows 大小写防撞拦截已生效，按报错路径回 Google Drive 中转目录排查后重新触发。
 - **开启 `export_google_docs` 仍想导出为 `.md`**：Ubuntu 自带 apt 源的 `rclone` 版本可能较旧；默认配置已使用兼容性最好的 `docx,xlsx,pptx,pdf`。如需导出 Markdown，请在 Workflow 安装步骤改为下载官方最新 `rclone` 后再将格式改为 `md,csv,pptx,pdf`。
 - **本机提示未检测到 `G:` 盘**：启动 Google Drive 桌面版待 `G:` 盘挂载后再跑一次即可；期间本机仓库未被修改。
