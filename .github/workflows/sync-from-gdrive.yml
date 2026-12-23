@@ -50,7 +50,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 10
 
@@ -77,12 +77,26 @@ jobs:
           fi
           echo "CLEAN_SUBDIR=${CLEAN_SUBDIR}" >> "${GITHUB_ENV}"
 
-      - name: Install rclone and rsync
+      - name: Install rclone and verify rsync
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq rclone rsync
+          # 优先下载官方最新静态 rclone 二进制（速度快、避免 apt 偶发卡顿，且支持 Google Docs 导出为 md）
+          if ! command -v rclone >/dev/null 2>&1; then
+            mkdir -p "${RUNNER_TEMP}/rclone-dl"
+            if curl -fsSL --retry 3 --max-time 60 "https://downloads.rclone.org/rclone-current-linux-amd64.zip" -o "${RUNNER_TEMP}/rclone-dl/rclone.zip"; then
+              unzip -q -o "${RUNNER_TEMP}/rclone-dl/rclone.zip" -d "${RUNNER_TEMP}/rclone-dl"
+              sudo install -m 755 "${RUNNER_TEMP}/rclone-dl"/rclone-*-linux-amd64/rclone /usr/local/bin/rclone
+            else
+              echo "::warning::Direct rclone download failed, falling back to apt-get with timeout."
+              timeout 120 bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq rclone"
+            fi
+            rm -rf "${RUNNER_TEMP}/rclone-dl"
+          fi
+          if ! command -v rsync >/dev/null 2>&1; then
+            timeout 120 bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq rsync"
+          fi
+          rclone version | head -n 1
 
       - name: Pull files from Google Drive via Service Account
         shell: bash
@@ -94,7 +108,6 @@ jobs:
 
           CLEAN_FOLDER_ID="$(printf '%s' "${GDRIVE_FOLDER_ID}" | tr -d '[:space:]')"
           echo "[DEBUG] CLEAN_FOLDER_ID length: ${#CLEAN_FOLDER_ID}"
-          rclone version | head -n 1
 
           printf '%s' "${GDRIVE_SA_JSON}" > "${SA_FILE}"
           chmod 600 "${SA_FILE}"
@@ -117,7 +130,7 @@ jobs:
           )
 
           # 关闭 export_google_docs 时加 --drive-skip-gdocs，仅原样拉取常规上传文件。
-          # 若需要导出为 md，请注意较旧 Ubuntu apt 源的 rclone 版本可能不支持 md，需改用新版 rclone。
+          # 官方最新 rclone 已支持将 Google Docs 导出为 md（可按需改为 md,csv,pptx,pdf）。
           if [ "${EXPORT_GOOGLE_DOCS}" = "true" ]; then
             RCLONE_ARGS+=(--drive-export-formats "docx,xlsx,pptx,pdf")
           else

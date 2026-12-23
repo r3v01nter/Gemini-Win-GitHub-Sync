@@ -1,0 +1,97 @@
+[Back to English Overview](../../README.en.md) | [中文版](./plan3_gdrive_dual_sync_guide.md) | [Beginner Guide](../../STEP_BY_STEP_GUIDE.en.md) | [🤖 AI Agent Guide](../../AGENT_GUIDE.md)
+
+# Plan 3 Guide: Google Drive Staging + GitHub Actions / Local Bridge Dual-Sync
+
+## Architecture Overview
+
+Instead of writing directly through Gemini Desktop's flaky local folder connector or hitting GitHub MCP's 100-file/small-file limits, Gemini saves finished deliverables into a dedicated Google Drive staging folder:
+
+```text
+Gemini outputs ──▶ Google Drive: GitHub_Outbox/<repo-name>/
+                       │
+                       ├── Channel A (PC can be off): GitHub Mobile App / Browser → Run workflow
+                       │       └── GitHub Actions + rclone ──▶ git push ──▶ GitHub repo
+                       │
+                       └── Channel B (PC is on): Local sync.bat / sync.ps1
+                               └── robocopy one-way copy ──▶ separate local Git repo ──▶ git push
+```
+
+> **Golden Rule**: **Never place `.git` inside `G:` Drive** (Drive File Stream locks or corrupts `.git/index`). Channel B always uses `robocopy` one-way into a separate local folder.
+> **Non-destructive by default**: Neither channel enables `--delete`, `/MIR`, or `/PURGE`, so existing repo files and your 5 TB Google Drive backup are never accidentally wiped.
+
+---
+
+## Step 1: Create the Staging Folder & Copy `GDRIVE_FOLDER_ID`
+
+1. Open [Google Drive](https://drive.google.com/).
+2. Create `GitHub_Outbox` at the root of **My Drive**.
+3. Inside `GitHub_Outbox`, create a subfolder named after your GitHub repo (`GitHub_Outbox/<repo-name>`).
+4. **Double-click into `<repo-name>`** and copy the 33-character ID after `/folders/` (ignore query parameters after `?`).
+
+---
+
+## Step 2: Create a Read-Only Service Account & Download the JSON Key
+
+A **Service Account** never hits the 7-day "Testing OAuth" expiration and can only see the single folder you explicitly share with it.
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and select or create a project (e.g. `gdrive-github-sync`).
+2. Go to **APIs & Services → Library**, search for **Google Drive API**, and click **Enable**.
+3. Go to **IAM & Admin → Service Accounts → + Create Service Account**, name it `github-actions-reader`, and click **Done** (no project-level role needed).
+4. Copy the generated email (`xxx@project-id.iam.gserviceaccount.com`).
+5. Open the Service Account → **Keys → Add Key → Create new key → JSON** and download it locally. **Never commit this `.json` file or paste it into chat.**
+
+---
+
+## Step 3: Share Only the Staging Folder With the Service Account
+
+1. Right-click `GitHub_Outbox/<repo-name>` (or the parent `GitHub_Outbox` once to cover all future repos) → **Share**.
+2. Paste the **Service Account email** (`@...iam.gserviceaccount.com`, **not** your personal `@gmail.com`).
+3. Set permission to **Viewer** (read-only), uncheck **Notify people**, and click **Share**.
+
+---
+
+## Step 4: Add the Workflow & Configure GitHub Secrets
+
+1. Commit `.github/workflows/sync-from-gdrive.yml` to the target GitHub repository.
+2. Go to **Settings → Secrets and variables → Actions** and add:
+   - `GDRIVE_FOLDER_ID`: the subfolder ID from Step 1.
+   - `GDRIVE_SA_JSON`: the full `.json` file text (including `{` and `}`).
+   - **Recommended 1-line CLI shortcut** (avoids browser auto-translation errors; secrets never enter chat):
+     ```powershell
+     gh secret set GDRIVE_FOLDER_ID --repo <user>/<repo> --body "<subfolder-id>"
+     Get-Content -Raw -LiteralPath "<path-to-key.json>" | gh secret set GDRIVE_SA_JSON --repo <user>/<repo>
+     ```
+3. *(Optional)* Under **Variables**, set `TARGET_SUBDIR` if files should land inside a specific repo subfolder (e.g. `inbox/gemini/pending`).
+4. Move or delete the downloaded `.json` key file afterwards.
+
+> **Cost**: GitHub Actions is free and unlimited for public repos, and includes 2,000 free minutes/month for private repos (~20–30 seconds per sync).
+
+---
+
+## Step 5: Daily Timing Rule & Mobile Trigger (Channel A)
+
+> **⚠️ Timing Rule (Finish Chat First, Then Run!)**
+> 1. **Do not run mid-chat**: Wait until AI finishes saving **all** files into `GitHub_Outbox/<repo-name>/`.
+> 2. **Close the app right after confirming**: Once you tap **Run workflow** and confirm, **do not tap Cancel** inside the run—you can close the app immediately; GitHub finishes in ~20–30 seconds even when your PC is off.
+> 3. **Optional pinned reminder for Gemini**:
+>    > "Whenever you finish saving all files into `GitHub_Outbox/<repo-name>/`, end by reminding me to open GitHub Mobile App → Actions → `Sync from Google Drive` → `Run workflow`, and tell me I can close the app right after confirming."
+
+---
+
+## Step 6: Local Bridge When PC Is On (Channel B)
+
+1. Paste [scripts/sync_gdrive_bridge_example.ps1](../../scripts/sync_gdrive_bridge_example.ps1) into your local `sync.ps1` before `git add / commit / push` (keep **UTF-8 with BOM** encoding).
+2. Auto-detects both Chinese (`G:\我的云端硬盘\GitHub_Outbox`) and English (`G:\My Drive\GitHub_Outbox`) Drive paths and uses `-LiteralPath` for bracketed paths.
+3. If `G:` is offline, it logs a yellow warning and **continues pushing existing local Git edits**.
+4. Move Google Drive Desktop's cache directory to a larger drive (e.g. `X:\GoogleDriveLocalCache`) to protect `C:` and display your true cloud capacity.
+
+---
+
+## Troubleshooting
+
+- **`Error 403: Google Drive API has not been used...`**: Open the `activationUrl` in the error log, click **Enable**, wait 10–30 seconds, and re-run.
+- **Green run with `Staged 0 file(s)`**: Check that the Service Account email (`@...iam.gserviceaccount.com`) is listed under **Share**, verify `GDRIVE_FOLDER_ID` is the subfolder ID (not parent), and confirm files appear in Google Drive Web.
+- **Security / size / case guardrails**: Files matching sensitive names (`.env*`, `*.pem`, `*.key`, `auth.json`, `*secret*`, `*token*`, `*credential*`), token-like content regexes, > 95 MB size, `.git`/`.github` inside archives, or Windows case collisions fail loudly with a `::error::` list.
+- **Verified results**:
+  - Cloud channel (`GitHub Actions` + `rclone`): end-to-end verified pulling, passing guardrails, and pushing to GitHub in ~25 seconds (and verified `TARGET_SUBDIR` routing).
+  - Local bridge (`scripts/sync_gdrive_bridge_example.ps1`): verified in a Windows PowerShell 5.1 sandbox (bracketed `[12]` path, Chinese filename, strict exclusions, `robocopy` exit code `3` reset to `0`, and missing-folder graceful skip).

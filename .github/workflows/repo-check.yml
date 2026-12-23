@@ -1,0 +1,112 @@
+name: Repository Self-Check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.md"
+      - "**.ps1"
+      - "**.bat"
+      - ".github/workflows/**"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Run link, BOM, secret, and workflow checks
+        shell: bash
+        run: |
+          python3 - << 'PYEOF'
+          import ast
+          import pathlib
+          import re
+          import sys
+          import yaml
+
+          root = pathlib.Path(".").resolve()
+          errors = []
+
+          # 1. Exact-case relative Markdown link check
+          exact_paths = {
+              p.relative_to(root).as_posix()
+              for p in root.rglob("*")
+              if ".git" not in p.parts
+          }
+          link_re = re.compile(r"\[[^\]]*\]\((\.{1,2}/[^)#]+)(?:#[^)]*)?\)")
+          for md in sorted(root.rglob("*.md")):
+              if ".git" in md.parts:
+                  continue
+              text = md.read_text(encoding="utf-8")
+              for m in link_re.finditer(text):
+                  rel = m.group(1)
+                  resolved = (md.parent / rel).resolve()
+                  try:
+                      norm = resolved.relative_to(root).as_posix()
+                  except ValueError:
+                      errors.append(f"[LINK_ESCAPE] {md.relative_to(root)} -> {rel}")
+                      continue
+                  if norm not in exact_paths:
+                      errors.append(f"[BROKEN_LINK] {md.relative_to(root)} -> {rel} ({norm})")
+
+          # 2. PowerShell scripts must be UTF-8 with BOM for Windows PowerShell 5.1
+          for ps1 in sorted(root.rglob("*.ps1")):
+              if ".git" in ps1.parts:
+                  continue
+              raw = ps1.read_bytes()
+              if not raw.startswith(b"\xef\xbb\xbf"):
+                  errors.append(f"[MISSING_BOM] {ps1.relative_to(root)}")
+
+          # 3. Secret regex hygiene scan
+          secret_re = re.compile(
+              r"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16})"
+          )
+          for f in sorted(root.rglob("*")):
+              if not f.is_file() or ".git" in f.parts:
+                  continue
+              try:
+                  text = f.read_text(encoding="utf-8-sig")
+              except Exception:
+                  continue
+              if secret_re.search(text):
+                  errors.append(f"[SUSPECTED_SECRET] {f.relative_to(root)}")
+
+          # 4. Validate GitHub Actions YAML & embedded PYEOF blocks
+          for yml_path in sorted((root / ".github/workflows").glob("*.yml")):
+              content = yml_path.read_text(encoding="utf-8")
+              data = yaml.safe_load(content)
+              if not isinstance(data, dict) or "jobs" not in data:
+                  errors.append(f"[INVALID_YAML] {yml_path.relative_to(root)}")
+                  continue
+              if yml_path.name == "repo-check.yml":
+                  continue
+              for job_name, job in data["jobs"].items():
+                  for step in job.get("steps", []):
+                      run_str = step.get("run", "")
+                      if "python3 - << 'PYEOF'" in run_str:
+                          m = re.search(r"python3 - << 'PYEOF'\r?\n(.*?)\r?\nPYEOF", run_str, re.S)
+                          if not m:
+                              errors.append(f"[PYEOF_PARSE] {yml_path.relative_to(root)}:{job_name}")
+                              continue
+                          try:
+                              ast.parse(m.group(1))
+                          except SyntaxError as exc:
+                              errors.append(f"[PY_SYNTAX] {yml_path.relative_to(root)}:{job_name}: {exc}")
+
+          if errors:
+              print("::error::Repository self-check failed:")
+              for e in errors:
+                  print(f"  - {e}")
+              sys.exit(1)
+
+          print("Repository self-check passed: 0 broken links, BOM OK, 0 secrets, YAML & Python AST OK.")
+          PYEOF

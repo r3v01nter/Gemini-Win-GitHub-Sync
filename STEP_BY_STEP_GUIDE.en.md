@@ -1,6 +1,6 @@
-# Beginner Step-by-Step Guide: Windows + GitHub Dual Plans (Human + AI Agent Edition)
+# Beginner Step-by-Step Guide: Windows + GitHub Three-Plan Edition (Human + AI Agent)
 
-[Back to English Overview](./README.en.md) | [中文版](./STEP_BY_STEP_GUIDE.md) | [🤖 AI Agent Guide](./AGENT_GUIDE.md) | [Hands-On Lessons & FAQ](./SETUP_LESSONS_AND_FAQ.md)
+[Back to English Overview](./README.en.md) | [中文版](./STEP_BY_STEP_GUIDE.md) | [🤖 AI Agent Guide](./AGENT_GUIDE.md) | [Hands-On Lessons & FAQ](./SETUP_LESSONS_AND_FAQ.en.md)
 
 This guide is written for **both non-technical Windows users** and **AI Agents coaching users step by step**.
 
@@ -51,7 +51,7 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
 
 ### Step 4: Let Your **Local AI Agent (e.g. Antigravity)** Set Up the Scripts
 - **Who does it**: **AI Agent builds it**, you review & confirm
-1. Send [`docs/plans/plan1_local_git_agent_sync_2.md`](./docs/plans/plan1_local_git_agent_sync_2.md) to your local terminal agent with:
+1. Send [`docs/plans/plan1_local_git_agent_sync_2.en.md`](./docs/plans/plan1_local_git_agent_sync_2.en.md) to your local terminal agent with:
    - Your local folder path (e.g. `D:\MyNotes`; if it contains `[ ]` brackets, remind it to use `-LiteralPath`)
    - Your GitHub repo HTTPS URL
    - *(Optional)* If you only want to sync **one subfolder** inside the repo (e.g. `inbox/gemini/pending`), tell it to use `git sparse-checkout init --cone` + `git sparse-checkout set "<subfolder>"`
@@ -128,7 +128,7 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
 
 ## Plan 3: Google Drive Staging + GitHub Actions Mobile Push (5 Easy Steps)
 
-> Full guide, local `robocopy` bridge, and FAQ: [`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md).  
+> Full guide, local `robocopy` bridge, and FAQ: [`docs/plans/plan3_gdrive_dual_sync_guide.en.md`](./docs/plans/plan3_gdrive_dual_sync_guide.en.md).  
 > **Command-relay workflow**: You handle a few browser clicks and send the folder ID; **anything automatable via `gh` CLI runs as a single copy-paste PowerShell command** (secrets never enter chat).
 
 ### Step 1: Create the Staging Folder & Copy Its ID
@@ -165,7 +165,7 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
 ## 3 Golden Rules for Coexisting Plans
 
 1. **Pull before push**: Every MCP upload creates a new commit on GitHub. When you next double-click `sync.bat`, it automatically runs `git pull --rebase --autostash origin main` first — that is normal.
-2. **Match filename casing**: GitHub is case-sensitive while Windows is not. Never keep an untracked `agent_guide.md` alongside remote `AGENT_GUIDE.md`. If you hit `untracked working tree files would be overwritten by merge`, follow the 3-step recovery in [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md) section 4 — **never run `git push --force`**.
+2. **Match filename casing**: GitHub is case-sensitive while Windows is not. Never keep an untracked `agent_guide.md` alongside remote `AGENT_GUIDE.md`. If you hit `untracked working tree files would be overwritten by merge`, follow the 3-step recovery in [`SETUP_LESSONS_AND_FAQ.en.md`](./SETUP_LESSONS_AND_FAQ.en.md) section 5 — **never run `git push --force`**.
 3. **Zero secrets in chat or repo**: Never paste `Client Secret`, PATs, or passwords into chat or synced files. If leaked, immediately **Revoke / Delete** it on GitHub and regenerate.
 
 ---

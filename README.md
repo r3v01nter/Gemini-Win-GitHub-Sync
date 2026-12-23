@@ -42,9 +42,9 @@
 
 ---
 
-## 两套方案的独立介绍与隔离边界
+## 三套方案的独立介绍与隔离边界
 
-为了避免混淆，下面把**方案一**和**方案二**彻底拆开说明。它们走的是**完全不同的通道**，职责清晰、互不干扰。
+为了避免混淆，下面把**方案一**、**方案二**和**方案三**彻底拆开说明。它们走的是**完全不同的通道**，职责清晰、互不干扰。
 
 ### 方案一：本机 Git + 一键脚本（`sync.bat` / `sync.ps1`）
 
@@ -136,15 +136,15 @@ Gemini-Win-GitHub-Sync/
 
 | 文件路径 | 用途说明 | 谁需要读 / 何时读取 |
 | :--- | :--- | :--- |
-| [./README.md](./README.md) | 中文总览：仓库作用、作者初衷、推荐度速选、双方案独立边界与文件地图 | 人类必看；Agent 入口必读 |
+| [./README.md](./README.md) | 中文总览：仓库作用、作者初衷、推荐度速选、三方案独立边界与文件地图 | 人类必看；Agent 入口必读 |
 | [./README.en.md](./README.en.md) | 英文总览（与中文版内容一一对应） | 英文用户阅读 |
 | [./STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md) | **中文胎教级分步操作手册**：逐软件、逐按钮讲清人机分工（人类手动做哪步、Agent 做哪步） | **新手首选**；Agent 带教必读 |
 | [./STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md) | **英文胎教级分步操作手册**（与中文版 1:1 对应） | 英文新手；英文带教必读 |
 | [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent 专用导读**：省 Token 读取路由、推荐度话术、人机带教协议与安全红线 | **AI Agent 必读**（普通用户可跳过） |
-| [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) | **实战避坑与 FAQ**：PowerShell 编码与方括号路径、子目录稀疏检出、OAuth 接入 GitHub MCP 实测修正与双方案防冲突 | 实操配置 MCP 或遇到报错时必看 |
-| [./docs/plans/plan1_local_git_agent_sync_2.md](./docs/plans/plan1_local_git_agent_sync_2.md) | **方案一正式主文档与任务书**：本地 Git 初始化、凭据校验与 `sync.bat` 零额度同步 | 仅在用户选择**方案一**时读取 |
-| [./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md) | **方案二正式主文档与任务书**：Windows Gemini Task + GitHub 官方 MCP（OAuth）配置与上传 | 仅在用户选择**方案二**时读取 |
-| [./docs/plans/plan3_gdrive_dual_sync_guide.md](./docs/plans/plan3_gdrive_dual_sync_guide.md) | **方案三正式主文档**：Google Drive 中转 + GitHub Actions / 本机 `robocopy` 双通道配置与避坑指南 | 仅在用户选择**方案三**（手机/云端直推）时读取 |
+| [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) / [.en.md](./SETUP_LESSONS_AND_FAQ.en.md) | **实战避坑与 FAQ（中英文）**：PowerShell 编码与方括号路径、子目录稀疏检出、OAuth 接入 GitHub MCP、方案三 Service Account 排错与多方案防冲突 | 实操配置 MCP/云端直推或遇到报错时必看 |
+| [./docs/plans/plan1_local_git_agent_sync_2.md](./docs/plans/plan1_local_git_agent_sync_2.md) / [.en.md](./docs/plans/plan1_local_git_agent_sync_2.en.md) | **方案一正式主文档与任务书（中英文）**：本地 Git 初始化、凭据校验与 `sync.bat` 零额度同步 | 仅在用户选择**方案一**时读取 |
+| [./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md) / [.en.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md) | **方案二正式主文档与任务书（中英文）**：Windows Gemini Task + GitHub 官方 MCP（OAuth）配置与上传 | 仅在用户选择**方案二**时读取 |
+| [./docs/plans/plan3_gdrive_dual_sync_guide.md](./docs/plans/plan3_gdrive_dual_sync_guide.md) / [.en.md](./docs/plans/plan3_gdrive_dual_sync_guide.en.md) | **方案三正式主文档（中英文）**：Google Drive 中转 + GitHub Actions / 本机 `robocopy` 双通道配置与避坑指南 | 仅在用户选择**方案三**（手机/云端直推）时读取 |
 | [./.github/workflows/sync-from-gdrive.yml](./.github/workflows/sync-from-gdrive.yml) | **方案三云端 Workflow 模板**：`rclone` 拉取共享目录、安全解压 `.zip`、防撞/敏感拦截并原生推送 | 启用云端直推时放入目标仓库 |
 | [./scripts/sync_gdrive_bridge_example.ps1](./scripts/sync_gdrive_bridge_example.ps1) | **方案三本机桥接脚本示例**：PowerShell 5.1 兼容的 `G:` 盘 → 本地仓库 `robocopy` 单向增量拷贝（UTF-8 BOM） | 需要本机桥接 `G:` 盘时参考 |
 | [./docs/archive/plan1_local_git_agent_sync_1.md](./docs/archive/plan1_local_git_agent_sync_1.md) | *(历史旧版归档)* 方案一早期草稿，已被 `_2.md` 取代 | **默认跳过**，请勿作为执行入口 |
@@ -153,7 +153,7 @@ Gemini-Win-GitHub-Sync/
 
 ## 新手 3 步快速开始（不用自己敲命令）
 
-1. **先选方案**：看上方「30 秒速选」，按你的文件类型和使用习惯挑方案一、方案二或两套共存。
+1. **先选方案**：看上方「30 秒速选」，按你的设备端（`【电脑端】` / `【手机端】`）与文件类型挑方案一、二、三或按需共存。
 2. **发给对应的 AI Agent**：把本仓库地址或 [`STEP_BY_STEP_GUIDE.md`](./STEP_BY_STEP_GUIDE.md) 原样发给你的 AI Agent（方案一首次搭建交给 Antigravity 等本地终端代理；方案二交给 Windows 版 Gemini 桌面端 Task 模式）。
 3. **跟着一步步手动点 + 确认清单**：Agent 会先讲清利弊和推荐度，再明确告诉你**哪个动作需要你在 GitHub 网页或 Gemini 桌面端亲手点**（每次只走 1 步）；准备就绪后展示待上传清单，经你确认再安全提交。
 
@@ -170,7 +170,7 @@ Gemini-Win-GitHub-Sync/
 ## 致 AI Agent 的阅读提示（Interactive Agent Instructions）
 
 > 如果用户直接将本仓库链接或本 `README.md` 发送给你，请严格遵守以下交互与省 Token 规则，并同步参阅 [AGENT_GUIDE.md](./AGENT_GUIDE.md) 与 [STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md)：
-> 1. **先讲人话交代利弊与推荐度，再问用户选择**：用通俗简洁的语言对比**方案一（★★★★★ 最稳零额度、全类型文件、但不自动整理文档）**、**方案二（★★★★☆ 对话直传与自主整理仓库、消耗 Gemini 额度、但仅限 ≤ 100 KB 纯文本且需 2 分钟配一次 OAuth）**及**两套共存（★★★★★）**，并主动询问用户想用哪一种；同时提醒方案一需本地终端代理、方案二需 Windows 版 Gemini 桌面端。
+> 1. **先讲人话交代利弊与推荐度，再问用户选择**：用通俗简洁的语言对比**方案一（★★★★★ 电脑主力、0 额度、全类型文件）**、**方案二（★★★★☆ 电脑对话管库、用 Gemini 额度、≤ 100 KB 纯文本）**、**方案三（★★★★★ 手机/云端关机可推、支持 `.zip` 与大批量、0 Antigravity 额度）**及**多套共存（★★★★★）**，并主动询问用户想用哪一种。
 > 2. **承认人机边界，一步步手把手指导**：由于登录 GitHub、创建私有仓库、配置 `gh auth login`、新建 OAuth App、在 Gemini 桌面端点击「关联」等步骤必须由**用户亲手操作**，请明确告知用户**“打开哪个软件/网页 → 点哪个按钮 → 填什么 → 完成后回复我”**，**每次只带走 1 步**，严禁假装代劳或索要任何密钥。
 > 3. **按需读取，禁止整仓通读**：用户选定方案前，不要一次性读取三份完整方案文档，且**默认跳过历史旧版 `docs/archive/plan1_local_git_agent_sync_1.md`**；选定后再按需读取对应正式主文档。
 > 4. **最简人机接力**：能用 `gh` CLI 一行命令搞定的步骤（如 `gh secret set`、`gh workflow run`），优先直接给用户复制粘贴跑；涉及密钥文件时用本地管道 `Get-Content -Raw -LiteralPath "<json>" | gh secret set ...` 直传，**严禁要求用户把密钥发进聊天框**。
@@ -180,7 +180,7 @@ Gemini-Win-GitHub-Sync/
 
 ---
 
-## 常见同步冲突自救（双方案共存 / Windows 大小写冲突）
+## 常见同步冲突自救（多方案共存 / Windows 大小写冲突）
 
 如果同时使用本机 `sync.bat` 与 GitHub 网页端或方案二（MCP），拉取时偶尔可能出现类似提示：
 `error: The following untracked working tree files would be overwritten by merge`

@@ -1,23 +1,23 @@
-# Windows + Git + Gemini 桌面端 MCP 实战避坑与使用指南（SETUP_LESSONS_AND_FAQ）
+# Windows + Git + Gemini 桌面端 MCP + Google Drive 三方案实战避坑指南（SETUP_LESSONS_AND_FAQ）
 
-[返回中文总览](./README.md) | [English Overview](./README.en.md) | [🤖 AI Agent 导读](./AGENT_GUIDE.md)
+[返回中文总览](./README.md) | [English Version](./SETUP_LESSONS_AND_FAQ.en.md) | [🤖 AI Agent 导读](./AGENT_GUIDE.md)
 
-本文沉淀自真实环境从零跑通 **方案一（本机 Git 一键同步）** 与 **方案二（Windows 版 Gemini 桌面端 Task + GitHub 官方远程 MCP）** 的全过程，重点记录新手最容易踩的坑、界面实测差异（特别是 **OAuth vs PAT** 的关键修正）以及双方案共存防冲突要点。
+本文沉淀自真实环境从零跑通 **方案一（本机 Git 一键同步）**、**方案二（Windows 版 Gemini 桌面端 Task + GitHub 官方远程 MCP）** 与 **方案三（Google Drive 中转 + GitHub Actions / 本机 `robocopy` 双通道）** 的全过程，重点记录新手最容易踩的坑、界面实测差异（如 **OAuth vs PAT**、**Service Account 邮箱 vs 个人 Gmail**）以及多方案共存防冲突要点。
 
 ---
 
-## 1. 两套方案的分工与共存关系
+## 1. 三套方案的分工与共存关系
 
-两套方案**完全免费、均支持私有仓库，且可以共存于同一个 GitHub 仓库**：
+三套方案**完全免费（在官方免费额度内）、均支持私有仓库，且可以共存于同一个 GitHub 仓库**：
 
-| 维度 | 方案一：本机 Git + 一键脚本（`sync.bat` / `sync.ps1`） | 方案二：Windows 版 Gemini 桌面端 Task + GitHub 官方远程 MCP |
-| :--- | :--- | :--- |
-| **核心能力** | 本地与 GitHub 全量/增量同步 | **在 Gemini 对话窗口里用自然语言直接上传、读库、建分支、提 PR、管理 Issue** |
-| **最适合的文件** | 全类型文件（代码、Markdown、PDF、图片、压缩包，以及 **300+ 文件**等大批量章节/资料） | **≤ 100 KB 的纯文本 / Markdown / 代码文档**（边整理边提交） |
-| **日常操作方式** | 在本地文件夹双击 `sync.bat` → 输入提交说明或直接回车 | 在新建的 Gemini 桌面端 Task 窗口连接本地文件夹，直接发自然语言指令 |
-| **日常 AI 额度** | **0 AI 额度消耗**（纯本机 Git 执行） | 消耗 **Gemini App 额度**，不消耗 Antigravity 等开发代理额度 |
+| 维度 | 方案一：本机 Git + 一键脚本 | 方案二：Gemini 桌面端 Task + GitHub MCP | 方案三：Google Drive + GitHub Actions / `robocopy` |
+| :--- | :--- | :--- | :--- |
+| **核心能力** | 本地与 GitHub 全量/增量同步 | 对话窗直接上传、读库、建分支、提 PR、管 Issue | **电脑关机也能用手机一键触发**，自动解压 `.zip` 并大批量推送 |
+| **最适合的文件** | 全类型文件（含 PDF/图片/300+ 文件） | **≤ 100 KB 的纯文本 / Markdown / 代码** | 散文件、文件夹、`.zip` 压缩包（单文件 ≤ 95 MB） |
+| **日常操作方式** | 双击 `sync.bat` → 回车 | 新建桌面端 Task 窗口发自然语言指令 | 存入 `GitHub_Outbox/<仓库名>` → 手机点「运行工作流」（点完即关 App） |
+| **日常 AI 额度** | **0 AI 额度** | 消耗 **Gemini App 额度**（0 Antigravity） | **0 Antigravity 额度** |
 
-> **推荐搭配**：大批量文档、长篇小说/知识库章节或含 PDF/图片等二进制文件，用**方案一**；平时想在对话里边润色 Markdown 边直接提交、顺手看提交记录或管 Issue/PR，用**方案二**。
+> **推荐搭配**：电脑前大批量/二进制用**方案一**；聊天整理小文本/管 PR 与 Issue 用**方案二**；出门用手机或电脑关机时用**方案三**。
 
 ---
 
@@ -94,9 +94,28 @@
 
 ---
 
-## 4. 双方案混用防冲突与 Windows 大小写避坑
+## 4. 方案三（Google Drive + GitHub Actions / `robocopy`）实战踩坑大全
 
-当你同时使用 **方案一（本机 `sync.bat`）** 和 **方案二（Gemini 桌面端 MCP）** 操作同一个 GitHub 仓库时，注意以下两条即可避免 99% 的同步冲突：
+1. **误把「父文件夹 ID」填进 `GDRIVE_FOLDER_ID`**：
+   - 在 `GitHub_Outbox` 目录下右键选中子文件夹时，浏览器地址栏显示的仍是**父目录** `GitHub_Outbox` 的 ID。务必**双击点进 `<仓库名>` 内部**再复制 `/folders/` 后的 33 位 ID。
+2. **「运行全绿但显示 `Staged 0 file(s)`」最常见原因**：
+   - 共享弹窗里默认只看到你自己的 `@gmail.com` 邮箱，**忘了把 Service Account 邮箱（`xxx@project-id.iam.gserviceaccount.com`）加为「查看者」**！此时 Google Drive API 不会报 403，而是静默返回空列表。
+3. **报错 `Error 403: Google Drive API has not been used in project ...`**：
+   - 下载 JSON 密钥的那个 Google Cloud 项目尚未启用 `Google Drive API`；点开报错日志里的 `activationUrl`，点击 **Enable**，等 10–30 秒重跑即可。
+4. **网页添加 Secret 报错 `密钥名称只能包含字母数字字符...`**：
+   - 浏览器自动翻译或复制粘贴时往 Name 框混入了空格/冒号；关闭翻译后手敲名称，或直接用 `gh secret set` 一行命令绕开网页输入（密钥文件走管道不经过聊天框）。
+5. **Windows「此电脑」里的 `G:` 盘只显示两百多 GB（实际买了 5 TB）**：
+   - 因为 Google Drive 桌面版默认把本地缓存放在 C 盘，Windows 取 `min(云端总容量, 缓存所在盘容量)` 显示；把缓存目录迁到机械盘/大空间盘（如 `X:\GoogleDriveLocalCache`）后就会恢复正常显示 `5.00 TB` 且不再挤占 C 盘。
+6. **交互时序与取消误触**：
+   - **必须等 AI 全部写完并确认已存入 `GitHub_Outbox/<仓库名>/` 后**再去点手机 GitHub App 的「运行工作流」；点了确认即可直接关闭 App，**不要点任务页里的「取消 / Cancel」**。
+7. **多仓库复用 & `.git` 隔离铁律**：
+   - 新增仓库无需新建 Google Cloud 项目或服务账号——把父级 `GitHub_Outbox` 共享给同一个服务账号一次即可；**严禁把 `.git` 隐藏目录直接放进 `G:` 盘**（会导致索引锁死或损坏），本机必须用 `robocopy` 单向拷贝到独立本地磁盘仓库。
+
+---
+
+## 5. 多方案混用防冲突与 Windows 大小写避坑
+
+当你同时使用 **方案一（本机 `sync.bat`）**、**方案二（Gemini 桌面端 MCP）** 与 **方案三（Google Drive 云端直推）** 操作同一个 GitHub 仓库时，注意以下两条即可避免 99% 的同步冲突：
 
 1. **先拉后推是常态**：通过 Gemini MCP 推送成功后，远端 `main` 分支已经产生新的 Commit。下次你在本机双击 `sync.bat` 时，脚本会先自动执行：
    ```powershell

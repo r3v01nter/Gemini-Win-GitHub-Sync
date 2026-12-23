@@ -1,0 +1,14 @@
+# Normalize line endings cleanly across Windows and Linux/GitHub Actions
+* text=auto eol=lf
+
+# Markdown, YAML, JSON, and shell scripts use LF
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.sh text eol=lf
+
+# Windows batch and PowerShell scripts use CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

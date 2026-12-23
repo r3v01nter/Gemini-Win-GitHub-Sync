@@ -1,4 +1,4 @@
-# 胎教级分步操作手册：Windows + GitHub 双方案（人机分工版）
+# 胎教级分步操作手册：Windows + GitHub 三方案（人机分工版）
 
 [返回中文总览](./README.md) | [English Version](./STEP_BY_STEP_GUIDE.en.md) | [🤖 AI Agent 导读](./AGENT_GUIDE.md) | [实战避坑与 FAQ](./SETUP_LESSONS_AND_FAQ.md)
 
@@ -169,7 +169,7 @@
 ## 多方案共存防冲突：3 条必记铁律
 
 1. **先拉后推**：只要你在 Gemini 对话窗里推送过，远端就有新提交；下次在电脑上双击 `sync.bat` 时，脚本会自动先 `git pull --rebase --autostash origin main` 拉取最新内容再推送，看到它在拉取属于正常现象。
-2. **注意大小写一致**：GitHub 区分大小写而 Windows 不区分，不要同时在远端放 `AGENT_GUIDE.md` 又在本地放未跟踪的小写 `agent_guide.md`。遇到冲突报错时，按 [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md) 第 4 节的 3 步安全自救，**绝不强推（`git push --force`）**。
+2. **注意大小写一致**：GitHub 区分大小写而 Windows 不区分，不要同时在远端放 `AGENT_GUIDE.md` 又在本地放未跟踪的小写 `agent_guide.md`。遇到冲突报错时，按 [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md) 第 5 节的 3 步安全自救，**绝不强推（`git push --force`）**。
 3. **密钥零泄露**：永远不要把 `Client Secret`、`PAT`、密码粘贴到聊天框或写进同步目录里的任何文件；如果手滑发了，立刻去 GitHub 页面点 **Revoke / Delete** 吊销并重新生成。
 
 ---

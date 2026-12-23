@@ -7,7 +7,7 @@
 
 # 1. 基础路径配置（按需修改为你的实际项目名称与目标子目录）
 $ProjectFolderName = "<项目名>"                    # 例如: Gemini-Win-GitHub-Sync
-$LocalRepoRoot     = "D:\[12]DevTools\<项目路径>"  # 支持含 [12] 方括号路径
+$LocalRepoRoot     = "D:\Projects\<项目路径>"       # 支持含 [12] 方括号路径
 $TargetSubdir      = ""                            # 可选，如 "inbox\gemini\待交付"；留空则同步至仓库根目录
 
 # 自动兼容 Google Drive 中文界面与英文界面根目录
