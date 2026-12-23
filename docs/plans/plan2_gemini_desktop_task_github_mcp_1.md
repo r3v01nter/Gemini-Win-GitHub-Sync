@@ -57,7 +57,7 @@
 
 ## 4. 实施前准备与分步指南（实测 OAuth 正确路径）
 
-> **重要实测修正**：Windows 版 Gemini 桌面端的「连接到 MCP 服务器」弹窗**不支持直接填写 Fine-grained PAT 或自定义 HTTP Header**，弹窗会提示 *“此服务器不支持自动注册，请输入你的 OAuth 客户端 ID 和客户端密钥”*。请严格按下方 OAuth App 4 步配置（完整图文避坑见 [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md)）。
+> **重要实测修正**：Windows 版 Gemini 桌面端的「连接到 MCP 服务器」弹窗**不支持直接填写 Fine-grained PAT 或自定义 HTTP Header**，弹窗会提示 *“此服务器不支持自动注册，请输入你的 OAuth 客户端 ID 和客户端密钥”*。请严格按下方 OAuth App 4 步配置（完整图文避坑见 [`SETUP_LESSONS_AND_FAQ.md`](../../SETUP_LESSONS_AND_FAQ.md)）。
 
 ### 4.1 安装并更新 Windows 版 Gemini 桌面端
 

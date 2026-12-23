@@ -51,7 +51,7 @@
 > **定位**：纯粹的**本机文件增量同步工具**，日常运行完全不经过 AI 对话。  
 > **新手推荐度**：★★★★★（最稳、几乎不挑环境、日常 0 AI 额度）
 
-- **对应文档**：[`plan1_local_git_agent_sync_2.md`](./plan1_local_git_agent_sync_2.md)
+- **对应文档**：[`docs/plans/plan1_local_git_agent_sync_2.md`](./docs/plans/plan1_local_git_agent_sync_2.md)
 - **能做什么**：同步本地文件夹里的**所有类型文件**（代码、Markdown、PDF、Word、图片、压缩包，以及 **300+ 文件**等大批量内容；单文件 ≤ 100 MB）。支持通过 `git sparse-checkout` 只同步仓库下的某个子目录。
 - **走哪条通道**：你电脑上的 **Git for Windows + GitHub CLI（`gh`）**，通过本机凭据直连 GitHub。
 - **日常额度消耗**：**0 AI 额度**（仅首次初始化可用少量代理额度帮你生成脚本，也可以全程手动）。
@@ -67,7 +67,7 @@
 > **定位**：**对话式 AI 仓库管家**，用自然语言让你在 Gemini 窗口里读写本地文件并直接操控 GitHub。  
 > **新手推荐度**：★★★★☆（功能最智能，首次需在浏览器与桌面端花 2 分钟完成 OAuth App 授权）
 
-- **对应文档**：[`plan2_gemini_desktop_task_github_mcp_1.md`](./plan2_gemini_desktop_task_github_mcp_1.md)（真实 OAuth 配置步骤见 [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md)）
+- **对应文档**：[`docs/plans/plan2_gemini_desktop_task_github_mcp_1.md`](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md)（真实 OAuth 配置步骤见 [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md)）
 - **能做什么**：在 Windows 版 Gemini 桌面端对话窗里，读取你授权挂载的本地文件夹、把整理好的内容**直接提交到 GitHub**、读取远端仓库、**自己整理文档与修复链接**、创建分支、发起 PR、管理 Issue。
 - **走哪条通道**：Windows 版 Gemini 桌面端（Task 模式）+ GitHub 官方远程 MCP（`https://api.githubcopilot.com/mcp/`，免费无需 Copilot 会员）+ **GitHub OAuth App 授权**（桌面端弹窗不支持直填 PAT）。
 - **日常额度消耗**：消耗 **Gemini App 额度**，**不消耗 Antigravity 额度**。
@@ -83,24 +83,49 @@
 > **定位**：**电脑关机也能用手机一键推送**的云端中转通道，彻底绕开 Gemini 桌面端本地断线与 GitHub MCP 单批 100 文件/小文件限制。  
 > **新手推荐度**：★★★★★（已端到端实测跑通，日常 0 AI 额度）
 
-- **对应文档与模板**：[`GDRIVE_DUAL_SYNC_GUIDE.md`](./GDRIVE_DUAL_SYNC_GUIDE.md)、[`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml)、[`sync_gdrive_bridge_example.ps1`](./sync_gdrive_bridge_example.ps1)
+- **对应文档与模板**：[`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md)、[`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml)、[`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **能做什么**：Gemini 只管把成品（散文件、文件夹或 `.zip` 压缩包）存进 Google Drive 的 `GitHub_Outbox/<仓库名>/`；之后无论电脑是否开机，都能在**手机 GitHub App / 浏览器点 `Run workflow`** 由 GitHub Actions + `rclone` 自动拉取（可安全解压 `.zip`、防路径穿越/敏感文件/大小写撞名）并原生 `git push`；电脑开机时也可用本机 `robocopy` 桥接脚本单向增量同步到本地独立 Git 仓库。
 - **日常额度消耗**：**0 Antigravity 额度**（公开仓库 Actions 免费无限用，私有仓库每月免费 2,000 分钟）。
 - **关键避坑**：**严禁把 `.git` 目录直接放进 `G:` 盘**；Google Drive 桌面版缓存建议迁到机械盘/大空间盘以防占满 C 盘，并确保把中转文件夹共享给 **Service Account 邮箱**（不是你自己的 Gmail 地址）。
 
 ---
 
-### 三套方案如何隔离与共存？
+### 三套方案如何隔离与共存？（作用 · 弊端 · 使用场景）
 
-| 隔离维度 | 方案一（本机脚本） | 方案二（Gemini MCP） | 方案三（Google Drive 双通道） |
+| 维度 | 方案一（本机脚本） | 方案二（Gemini MCP） | 方案三（Google Drive 双通道） |
 | :--- | :--- | :--- | :--- |
-| **新手推荐度** | ★★★★★（首次上手最稳） | ★★★★☆（对话管库最强） | ★★★★★（手机/云端大批量最强） |
-| **运行位置** | 你电脑本地的 PowerShell / `sync.bat` | Windows 版 Gemini 桌面端 Task 对话窗 | GitHub Actions 云端（或本机 `robocopy` 桥接） |
+| **核心作用** | 本机全类型文件一键增量同步 | 对话式 AI 仓库管家（改文档、管 PR/Issue） | 电脑关机也能用手机触发的云端中转大批量推送 |
+| **主要优势** | 最稳、0 AI 额度、支持 PDF/图片/300+ 文件 | 免敲命令、边聊边整理并维护仓库、用 Gemini 额度 | 不受 MCP 100 文件/小文件限制、支持 `.zip` 自动解压、断线零烦恼 |
+| **弊端 / 局限** | 需电脑开机；不会自动整理文档或提 PR | 仅限 ≤ 100 KB 纯文本；桌面端连本地易断线/授权中断；需 2 分钟配 OAuth | 单向同步（不自动删远端旧文件）；首次需建只读服务账号并共享目录 |
+| **最适合场景** | 电脑本地大量资料、源码、图片/PDF 长期备份 | 平时想在聊天框润色文档、修链接、管分支/Issue | 手机端/外出办公、经常由 Gemini 产出一大包文件存入 Google Drive 后推送 |
+| **运行位置** | 本地 PowerShell / `sync.bat` | Windows 版 Gemini 桌面端 Task 对话窗 | GitHub Actions 云端（或本机 `robocopy` 桥接） |
 | **授权方式** | `gh auth login` + `gh auth setup-git` | GitHub OAuth App（Client ID + Secret） | Google Service Account JSON + 单个共享文件夹 |
-| **文件边界** | 全类型文件（单文件 ≤ 100 MB，含大批量） | 仅 ≤ 100 KB 纯文本 / Markdown / 代码 | 全类型 / 批量 / `.zip` 自动解压（单文件 ≤ 95 MB） |
 | **AI 额度** | **0 AI 额度** | **Gemini App 额度**（0 Antigravity 额度） | **0 Antigravity 额度** |
-| **是否依赖本机开机** | 是 | 是 | **否（电脑关机/待机都能用手机触发）** |
-| **是否可共存** | 可以！三套方案可同时指向同一个 GitHub 仓库，全部使用 `git pull --rebase` 自动对齐远端提交，互不冲突。 | 同左 | 同左 |
+| **是否可共存** | 可以！三套方案均走标准 `git pull --rebase` 对齐远端，指向同一仓库完全不冲突。 | 同左 | 同左 |
+
+---
+
+## 仓库目录结构（已按用途归类）
+
+```text
+Gemini-Win-GitHub-Sync/
+├── .github/workflows/
+│   └── sync-from-gdrive.yml            # 方案三云端 Workflow（支持手机一键触发与 .zip 安全解压）
+├── README.md / README.en.md            # 中英文总览、作用/弊端/场景对比与入口
+├── STEP_BY_STEP_GUIDE.md / .en.md      # 中英文三方案胎教级操作手册（最简人机接力版）
+├── AGENT_GUIDE.md                      # AI Agent 专用导读（省 Token 路由、命令接力带教协议与红线）
+├── SETUP_LESSONS_AND_FAQ.md            # 实战避坑大全（BOM/方括号/OAuth/大小写冲突）
+├── sync.bat / sync.ps1                 # 方案一根目录双击一键同步脚本
+├── docs/
+│   ├── plans/                          # 三套正式方案主文档
+│   │   ├── plan1_local_git_agent_sync_2.md
+│   │   ├── plan2_gemini_desktop_task_github_mcp_1.md
+│   │   └── plan3_gdrive_dual_sync_guide.md
+│   └── archive/                        # 历史旧版归档（默认跳过）
+│       └── plan1_local_git_agent_sync_1.md
+└── scripts/
+    └── sync_gdrive_bridge_example.ps1  # 方案三本机 G: 盘 → 本地仓库 robocopy 桥接示例
+```
 
 ---
 
@@ -116,12 +141,12 @@
 | [./STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md) | **英文胎教级分步操作手册**（与中文版 1:1 对应） | 英文新手；英文带教必读 |
 | [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent 专用导读**：省 Token 读取路由、推荐度话术、人机带教协议与安全红线 | **AI Agent 必读**（普通用户可跳过） |
 | [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) | **实战避坑与 FAQ**：PowerShell 编码与方括号路径、子目录稀疏检出、OAuth 接入 GitHub MCP 实测修正与双方案防冲突 | 实操配置 MCP 或遇到报错时必看 |
-| [./plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **方案一正式主文档与任务书**：本地 Git 初始化、凭据校验与 `sync.bat` 零额度同步 | 仅在用户选择**方案一**时读取 |
-| [./plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **方案二正式主文档与任务书**：Windows Gemini Task + GitHub 官方 MCP（OAuth）配置与上传 | 仅在用户选择**方案二**时读取 |
-| [./GDRIVE_DUAL_SYNC_GUIDE.md](./GDRIVE_DUAL_SYNC_GUIDE.md) | **方案三正式主文档**：Google Drive 中转 + GitHub Actions / 本机 `robocopy` 双通道配置与避坑指南 | 仅在用户选择**方案三**（手机/云端直推）时读取 |
+| [./docs/plans/plan1_local_git_agent_sync_2.md](./docs/plans/plan1_local_git_agent_sync_2.md) | **方案一正式主文档与任务书**：本地 Git 初始化、凭据校验与 `sync.bat` 零额度同步 | 仅在用户选择**方案一**时读取 |
+| [./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md) | **方案二正式主文档与任务书**：Windows Gemini Task + GitHub 官方 MCP（OAuth）配置与上传 | 仅在用户选择**方案二**时读取 |
+| [./docs/plans/plan3_gdrive_dual_sync_guide.md](./docs/plans/plan3_gdrive_dual_sync_guide.md) | **方案三正式主文档**：Google Drive 中转 + GitHub Actions / 本机 `robocopy` 双通道配置与避坑指南 | 仅在用户选择**方案三**（手机/云端直推）时读取 |
 | [./.github/workflows/sync-from-gdrive.yml](./.github/workflows/sync-from-gdrive.yml) | **方案三云端 Workflow 模板**：`rclone` 拉取共享目录、安全解压 `.zip`、防撞/敏感拦截并原生推送 | 启用云端直推时放入目标仓库 |
-| [./sync_gdrive_bridge_example.ps1](./sync_gdrive_bridge_example.ps1) | **方案三本机桥接脚本示例**：PowerShell 5.1 兼容的 `G:` 盘 → 本地仓库 `robocopy` 单向增量拷贝（UTF-8 BOM） | 需要本机桥接 `G:` 盘时参考 |
-| [./plan1_local_git_agent_sync_1.md](./plan1_local_git_agent_sync_1.md) | *(历史旧版归档)* 方案一早期草稿，已被 `_2.md` 取代 | **默认跳过**，请勿作为执行入口 |
+| [./scripts/sync_gdrive_bridge_example.ps1](./scripts/sync_gdrive_bridge_example.ps1) | **方案三本机桥接脚本示例**：PowerShell 5.1 兼容的 `G:` 盘 → 本地仓库 `robocopy` 单向增量拷贝（UTF-8 BOM） | 需要本机桥接 `G:` 盘时参考 |
+| [./docs/archive/plan1_local_git_agent_sync_1.md](./docs/archive/plan1_local_git_agent_sync_1.md) | *(历史旧版归档)* 方案一早期草稿，已被 `_2.md` 取代 | **默认跳过**，请勿作为执行入口 |
 
 ---
 
@@ -146,8 +171,9 @@
 > 如果用户直接将本仓库链接或本 `README.md` 发送给你，请严格遵守以下交互与省 Token 规则，并同步参阅 [AGENT_GUIDE.md](./AGENT_GUIDE.md) 与 [STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md)：
 > 1. **先讲人话交代利弊与推荐度，再问用户选择**：用通俗简洁的语言对比**方案一（★★★★★ 最稳零额度、全类型文件、但不自动整理文档）**、**方案二（★★★★☆ 对话直传与自主整理仓库、消耗 Gemini 额度、但仅限 ≤ 100 KB 纯文本且需 2 分钟配一次 OAuth）**及**两套共存（★★★★★）**，并主动询问用户想用哪一种；同时提醒方案一需本地终端代理、方案二需 Windows 版 Gemini 桌面端。
 > 2. **承认人机边界，一步步手把手指导**：由于登录 GitHub、创建私有仓库、配置 `gh auth login`、新建 OAuth App、在 Gemini 桌面端点击「关联」等步骤必须由**用户亲手操作**，请明确告知用户**“打开哪个软件/网页 → 点哪个按钮 → 填什么 → 完成后回复我”**，**每次只带走 1 步**，严禁假装代劳或索要任何密钥。
-> 3. **按需读取，禁止整仓通读**：用户选定方案前，不要一次性读取两份完整方案文档，且**默认跳过历史旧版 `plan1_local_git_agent_sync_1.md`**；选定后再按需读取对应正式主文档。
-> 4. **写入远端前强制确认清单**：无论是 `git push` 还是 MCP 写入工具，必须先展示「新增 / 更新 / 跳过」清单与 Commit Message，经用户确认后再执行。
+> 3. **按需读取，禁止整仓通读**：用户选定方案前，不要一次性读取三份完整方案文档，且**默认跳过历史旧版 `docs/archive/plan1_local_git_agent_sync_1.md`**；选定后再按需读取对应正式主文档。
+> 4. **最简人机接力**：能用 `gh` CLI 一行命令搞定的步骤（如 `gh secret set`、`gh workflow run`），优先直接给用户复制粘贴跑；涉及密钥文件时用本地管道 `Get-Content -Raw -LiteralPath "<json>" | gh secret set ...` 直传，**严禁要求用户把密钥发进聊天框**。
+> 5. **写入远端前强制确认清单**：无论是 `git push` 还是 MCP 写入工具，必须先展示「新增 / 更新 / 跳过」清单与 Commit Message，经用户确认后再执行。
 
 ---
 

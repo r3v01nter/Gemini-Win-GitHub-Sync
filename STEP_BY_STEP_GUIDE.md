@@ -11,11 +11,12 @@
 
 ## 第 0 步：先选你想怎么用（选完再往下看）
 
-| 你平时的使用习惯 | 推荐方案 | 以后日常怎么用 | AI 额度消耗 |
-| :--- | :--- | :--- | :--- |
-| 文件很多（如几百篇章节），或有 **PDF / Word / 图片 / 压缩包** | **方案一：本机 Git 一键脚本** | 打开本地文件夹，**双击 `sync.bat`** → 回车 | **0 AI 额度** |
-| 主要是 **≤ 100 KB 的纯文本 / Markdown**，想在聊天里边整理边提交、建分支、提 PR、管 Issue | **方案二：Gemini 桌面端 Task + GitHub MCP** | 打开 **Windows 版 Gemini 桌面端** 新对话，直接发中文指令 | 消耗 **Gemini App 额度**（不耗 Antigravity） |
-| 两种需求都有 | **两套共存**（推荐） | 大批量/二进制用 `sync.bat`，日常小文本和看库用 Gemini MCP | 按场景各取所需 |
+| 你平时的使用习惯 | 推荐方案 | 以后日常怎么用 | 弊端 / 局限 | AI 额度消耗 |
+| :--- | :--- | :--- | :--- | :--- |
+| 文件很多（几百篇章节），或有 **PDF / Word / 图片 / 压缩包** | **方案一：本机 Git 一键脚本** | 打开本地文件夹，**双击 `sync.bat`** → 回车 | 需电脑开机；不会自动润色文档或提 PR | **0 AI 额度** |
+| 主要是 **≤ 100 KB 的纯文本 / Markdown**，想在聊天里边整理边提交、建分支、提 PR、管 Issue | **方案二：Gemini 桌面端 Task + GitHub MCP** | 打开 **Windows 版 Gemini 桌面端** 新对话，直接发中文指令 | 桌面端连本地易断线/授权中断；不适合大文件 | **Gemini App 额度**（0 Antigravity） |
+| **电脑关机也想用手机一键推**，或经常让 Gemini 把成品/压缩包存进 **Google Drive** | **方案三：Google Drive 中转 + GitHub Actions** | 文件丢进 `GitHub_Outbox/<仓库名>` → 手机 GitHub App 点 **Run workflow** | 单向同步（不自动删远端旧文件）；首次需配只读服务账号 | **0 Antigravity 额度** |
+| 多种需求都有 | **按需共存**（推荐） | 大批量/外出用方案三，电脑本地用 `sync.bat`，管库用 MCP | — | 按场景各取所需 |
 
 ---
 
@@ -50,7 +51,7 @@
 
 ### 第四步：让 **本地 AI Agent（如 Antigravity）** 初始化脚本与规则
 - **谁来做**：**AI Agent 帮你干活**，你只需确认清单
-1. 把本仓库的 [`plan1_local_git_agent_sync_2.md`](./plan1_local_git_agent_sync_2.md) 发给你的本地代理，并告诉它：
+1. 把本仓库的 [`docs/plans/plan1_local_git_agent_sync_2.md`](./docs/plans/plan1_local_git_agent_sync_2.md) 发给你的本地代理，并告诉它：
    - 你的本地文件夹路径（例如 `D:\MyNotes`；若路径含 `[ ]` 方括号，提醒它用 `-LiteralPath`）
    - 你的 GitHub 仓库 HTTPS 地址
    - *(可选)* 如果你**只想同步仓库里的某一个子目录**（比如 `inbox/gemini/待交付`），提前告诉它使用 `git sparse-checkout init --cone` + `git sparse-checkout set "<子目录路径>"`
@@ -125,7 +126,43 @@
 
 ---
 
-## 双方案共存防冲突：3 条必记铁律
+## 方案三：Google Drive 中转 + GitHub Actions 手机云端直推（最简 5 步）
+
+> 详细原理、本机 `robocopy` 桥接与排错见 [`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md)。  
+> **核心接力理念**：你只需要点几次网页并把文件夹 ID 发给本地代理，**凡是能用 1 行 PowerShell 命令完成的配置，全部复制粘贴跑就行**（密钥不进聊天框）。
+
+### 第一步：在 Google Drive 建中转目录并复制 ID
+- **谁来做**：**你手动操作**（或让本机代理直接建在 `G:\我的云端硬盘\GitHub_Outbox\<仓库名>`）
+1. 在「我的云端硬盘」建 `GitHub_Outbox/<仓库名>`。
+2. **双击点进 `<仓库名>` 子文件夹内部**，复制地址栏 `/folders/` 后的 33 位 ID（**不要复制成父目录 `GitHub_Outbox` 的 ID**）。
+
+### 第二步：在 Google Cloud 建只读服务账号并下载 JSON 密钥
+- **谁来做**：**你手动操作**
+1. 打开 `https://console.cloud.google.com/` → 选已有项目或新建项目 → 启用 **`Google Drive API`**。
+2. **IAM 和管理 → 服务账号 → + 创建服务账号** → 复制服务账号邮箱（`xxx@...iam.gserviceaccount.com`）。
+3. 点进它 → **密钥 → 添加密钥 → 创建新密钥 → JSON** 下载到本地。
+
+### 第三步：只把中转目录共享给「服务账号邮箱」
+- **谁来做**：**你手动操作**（最容易踩坑的一步！）
+1. 右键 `GitHub_Outbox/<仓库名>`（或直接右键父级 `GitHub_Outbox` 一劳永逸）→ **共享**。
+2. **粘贴 `@...iam.gserviceaccount.com` 服务账号邮箱**（⚠️ 不是你自己的 `@gmail.com`！）→ 权限选 **查看者** → 取消勾选「通知用户」→ 点共享。
+
+### 第四步：让 AI 代理放好 Workflow 并用 1 行命令写 Secrets
+- **谁来做**：**你发文件夹 ID，Agent 帮你推 Workflow 并给你 1 行命令**
+1. 把 `.github/workflows/sync-from-gdrive.yml` 放进目标仓库（若只落盘子目录，再设变量 `TARGET_SUBDIR`）。
+2. 在 PowerShell 粘贴运行这两行（绕开网页翻译 Bug，密钥不进聊天）：
+   ```powershell
+   gh secret set GDRIVE_FOLDER_ID --repo <用户名>/<仓库名> --body "<子文件夹ID>"
+   Get-Content -Raw -LiteralPath "<本地json密钥文件路径>" | gh secret set GDRIVE_SA_JSON --repo <用户名>/<仓库名>
+   ```
+3. 配完后把下载目录的 `.json` 文件移入安全位置或删除。
+
+### 第五步：以后电脑关机怎么用？
+- 往 `GitHub_Outbox/<仓库名>` 丢文件或 `.zip` → **手机打开 GitHub App** → **Actions → Sync from Google Drive → Run workflow**，约 25 秒自动安全推送进仓库！
+
+---
+
+## 多方案共存防冲突：3 条必记铁律
 
 1. **先拉后推**：只要你在 Gemini 对话窗里推送过，远端就有新提交；下次在电脑上双击 `sync.bat` 时，脚本会自动先 `git pull --rebase --autostash origin main` 拉取最新内容再推送，看到它在拉取属于正常现象。
 2. **注意大小写一致**：GitHub 区分大小写而 Windows 不区分，不要同时在远端放 `AGENT_GUIDE.md` 又在本地放未跟踪的小写 `agent_guide.md`。遇到冲突报错时，按 [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md) 第 4 节的 3 步安全自救，**绝不强推（`git push --force`）**。
@@ -135,7 +172,7 @@
 
 ## 给 AI Agent 的执行提示（当你把本手册丢给用户时）
 
-> 1. **永远不要假装你能替用户做人工步骤**（如登录 GitHub、运行 `gh auth login`、新建 OAuth App、在 Gemini 设置页点「关联」）。
-> 2. **每次只带用户走 1 步**：先用白话问清用户想配方案一、方案二还是两套共存；选定后，明确告诉用户**“现在请打开哪个软件 / 网页 → 点哪个按钮 → 填什么 → 完成后回复我‘好了’”**，等用户确认后再给下一步。
-> 3. **严禁索要密钥**：绝对不要让用户把 `Client Secret`、`PAT` 或密码粘贴到对话里。
+> 1. **永远不要假装你能替用户做人工步骤**（如登录 GitHub、运行 `gh auth login`、建 OAuth App、在 Google Cloud 点 Enable、共享文件夹、在 Gemini 设置页点「关联」）。
+> 2. **最简接力模式**：能用 `gh` CLI 一行命令搞定的步骤，直接给用户 1 行可复制命令；需要网页点选的，明确告知 **“打开哪个网页 → 点哪个按钮 → 填什么 → 不确定随时截图发我 → 完成后回复‘好了’”**，一次只带走 1 步。
+> 3. **严禁索要密钥**：绝对不要让用户把 `Client Secret`、`PAT`、JSON 私钥或密码粘贴到对话里。
 > 4. **写入远端前必须先列清单确认**：无论是 `git push` 还是 MCP `push_files` / `create_or_update_file`，先列「新增 / 更新 / 跳过」清单和 Commit Message，经用户同意后再执行。

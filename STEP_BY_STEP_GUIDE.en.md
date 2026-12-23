@@ -11,11 +11,12 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
 
 ## Step 0: Pick How You Want to Use It
 
-| Your Daily Use Case | Recommended Plan | Daily Workflow | AI Quota Cost |
-| :--- | :--- | :--- | :--- |
-| Many files (e.g. 300+ chapters), or **PDF / Word / images / zip** | **Plan 1: Local Git One-Click Script** | Open your folder → **double-click `sync.bat`** → press Enter | **0 AI quota** |
-| Mostly **≤ 100 KB plain text / Markdown**; want to organize, upload, branch, open PRs, or manage Issues in chat | **Plan 2: Gemini Desktop Task + GitHub MCP** | Open a **new chat in Windows Gemini Desktop** and ask in plain language | Uses **Gemini App quota** (0 Antigravity quota) |
-| Both needs | **Coexist (Recommended)** | Use `sync.bat` for bulk/binary files; use Gemini MCP for small text & repo ops | Best of both worlds |
+| Your Daily Use Case | Recommended Plan | Daily Workflow | Trade-offs / Limits | AI Quota Cost |
+| :--- | :--- | :--- | :--- | :--- |
+| Many files (300+ chapters), or **PDF / Word / images / zip** | **Plan 1: Local Git Script** | Open folder → **double-click `sync.bat`** → press Enter | PC must be on; won't edit docs or open PRs | **0 AI quota** |
+| Mostly **≤ 100 KB plain text / Markdown**; chat-based editing, PRs, Issues | **Plan 2: Gemini Desktop + GitHub MCP** | Open a **new Task chat** in Windows Gemini Desktop | Local connector can drop; small text only | **Gemini App quota** (0 Antigravity) |
+| **Push from your phone even when PC is off**, or save Gemini outputs/zips to **Google Drive** | **Plan 3: Google Drive + GitHub Actions** | Drop files into `GitHub_Outbox/<repo>` → tap **Run workflow** on mobile | One-way (no auto-delete); one-time Service Account setup | **0 Antigravity quota** |
+| Mixed needs | **Coexist (Recommended)** | Plan 3 for mobile/bulk, Plan 1 locally, Plan 2 for repo ops | — | Best of all worlds |
 
 ---
 
@@ -50,7 +51,7 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
 
 ### Step 4: Let Your **Local AI Agent (e.g. Antigravity)** Set Up the Scripts
 - **Who does it**: **AI Agent builds it**, you review & confirm
-1. Send [`plan1_local_git_agent_sync_2.md`](./plan1_local_git_agent_sync_2.md) to your local terminal agent with:
+1. Send [`docs/plans/plan1_local_git_agent_sync_2.md`](./docs/plans/plan1_local_git_agent_sync_2.md) to your local terminal agent with:
    - Your local folder path (e.g. `D:\MyNotes`; if it contains `[ ]` brackets, remind it to use `-LiteralPath`)
    - Your GitHub repo HTTPS URL
    - *(Optional)* If you only want to sync **one subfolder** inside the repo (e.g. `inbox/gemini/pending`), tell it to use `git sparse-checkout init --cone` + `git sparse-checkout set "<subfolder>"`
@@ -125,7 +126,39 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
 
 ---
 
-## 3 Golden Rules for Using Both Plans Together
+## Plan 3: Google Drive Staging + GitHub Actions Mobile Push (5 Easy Steps)
+
+> Full guide, local `robocopy` bridge, and FAQ: [`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md).  
+> **Command-relay workflow**: You handle a few browser clicks and send the folder ID; **anything automatable via `gh` CLI runs as a single copy-paste PowerShell command** (secrets never enter chat).
+
+### Step 1: Create the Staging Folder & Copy Its ID
+1. Create `GitHub_Outbox/<repo-name>` in Google Drive.
+2. **Double-click into `<repo-name>`** and copy the 33-character ID after `/folders/` (**not** the parent `GitHub_Outbox` ID).
+
+### Step 2: Create a Read-Only Service Account & Download Its JSON Key
+1. Open `https://console.cloud.google.com/` → pick or create a project → enable **`Google Drive API`**.
+2. **IAM & Admin → Service Accounts → + Create Service Account** → copy its email (`xxx@...iam.gserviceaccount.com`).
+3. Open it → **Keys → Add Key → Create new key → JSON** and download locally.
+
+### Step 3: Share the Folder With the **Service Account Email**
+1. Right-click `GitHub_Outbox/<repo-name>` (or the parent `GitHub_Outbox` once to cover future repos) → **Share**.
+2. Paste the **`@...iam.gserviceaccount.com`** email (⚠️ **not** your own `@gmail.com`!) → role **Viewer** → uncheck "Notify people" → Share.
+
+### Step 4: Add the Workflow & Pipe Secrets via 1-Line Commands
+1. Add `.github/workflows/sync-from-gdrive.yml` to the target repo (optionally set repo variable `TARGET_SUBDIR`).
+2. Run in PowerShell (bypasses browser translation quirks; secrets never touch chat):
+   ```powershell
+   gh secret set GDRIVE_FOLDER_ID --repo <user>/<repo> --body "<subfolder-id>"
+   Get-Content -Raw -LiteralPath "<path-to-key.json>" | gh secret set GDRIVE_SA_JSON --repo <user>/<repo>
+   ```
+3. Move or delete the downloaded `.json` key file afterwards.
+
+### Step 5: Trigger From Your Phone Anytime
+- Drop files or `.zip` archives into `GitHub_Outbox/<repo-name>` → open **GitHub Mobile App → Actions → Sync from Google Drive → Run workflow** (~25 seconds, even when your PC is off).
+
+---
+
+## 3 Golden Rules for Coexisting Plans
 
 1. **Pull before push**: Every MCP upload creates a new commit on GitHub. When you next double-click `sync.bat`, it automatically runs `git pull --rebase --autostash origin main` first — that is normal.
 2. **Match filename casing**: GitHub is case-sensitive while Windows is not. Never keep an untracked `agent_guide.md` alongside remote `AGENT_GUIDE.md`. If you hit `untracked working tree files would be overwritten by merge`, follow the 3-step recovery in [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md) section 4 — **never run `git push --force`**.
@@ -135,7 +168,7 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
 
 ## Coaching Rules for AI Agents
 
-> 1. **Never pretend you can automate manual UI/auth steps** (signing in, running `gh auth login`, creating an OAuth App, clicking Connect in Gemini Desktop).
-> 2. **Guide one step at a time**: First ask the user which plan they want (Plan 1, Plan 2, or both). Then clearly state **which app/webpage to open → which button to click → what to enter → ask them to reply "done"** before giving the next step.
-> 3. **Never ask for secrets**: Never request a `Client Secret`, PAT, or password in chat.
+> 1. **Never pretend you can automate manual UI/auth steps** (signing in, running `gh auth login`, creating an OAuth App, enabling Drive API, sharing folders, clicking Connect in Gemini Desktop).
+> 2. **Command-relay coaching**: Prefer a 1-line `gh` PowerShell command whenever possible. For web steps, state **which page to open → which button to click → welcome screenshots for review → wait for "done"**, one step at a time.
+> 3. **Never ask for secrets**: Never request a `Client Secret`, PAT, JSON private key, or password in chat.
 > 4. **Always confirm before writing**: Before any `git push` or MCP write (`push_files` / `create_or_update_file`), show the `Add / Update / Skip` checklist and commit message and wait for explicit approval.

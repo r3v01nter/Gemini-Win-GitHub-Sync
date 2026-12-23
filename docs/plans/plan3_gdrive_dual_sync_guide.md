@@ -1,3 +1,5 @@
+[返回中文总览](../../README.md) | [English README](../../README.en.md) | [新手操作手册](../../STEP_BY_STEP_GUIDE.md) | [🤖 AI Agent 导读](../../AGENT_GUIDE.md)
+
 # Google Drive 中转 + GitHub Actions / 本机双通道同步配置指南
 
 ## 架构总览
@@ -93,7 +95,7 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 
 ## 第六步：电脑开机时，使用本机 `sync.ps1` 同步（通道二）
 
-1. 将 [sync_gdrive_bridge_example.ps1](./sync_gdrive_bridge_example.ps1) 中的桥接片段粘贴到你本机 `sync.ps1` 的 `git add / commit / push` 之前（注意 **`sync.ps1` 必须保持 UTF-8 with BOM 编码**）。
+1. 将 [scripts/sync_gdrive_bridge_example.ps1](../../scripts/sync_gdrive_bridge_example.ps1) 中的桥接片段粘贴到你本机 `sync.ps1` 的 `git add / commit / push` 之前（注意 **`sync.ps1` 必须保持 UTF-8 with BOM 编码**）。
 2. 脚本已自动兼容中文界面（`G:\我的云端硬盘\GitHub_Outbox`）与英文界面（`G:\My Drive\GitHub_Outbox`），以及路径中的 `[12]` 方括号（统一使用 `-LiteralPath`）。
 3. **离线容错**：如果某天没启动 Google Drive 桌面版（`G:` 盘未挂载），脚本会打印黄色提示并**跳过云盘桥接，继续正常推送你本机已有的 Git 修改**，不会中断日常本机同步。
 4. 建议在 Google Drive 桌面端偏好设置中将**本地缓存目录迁到机械盘/大空间盘**（如 `X:\GoogleDriveLocalCache`），既避免占用 C 盘空间，也能让 Windows「此电脑」里的 `G:` 盘正确显示你的云端总容量（例如 `5.00 TB` 而非被 C 盘容量截断）。
