@@ -2,7 +2,7 @@
 
 [中文](./README.md) | [English](./README.en.md) | [Beginner Step-by-Step Guide](./STEP_BY_STEP_GUIDE.en.md) | [🤖 AI Agent Guide (AGENT_GUIDE.md)](./AGENT_GUIDE.md)
 
-A free, open-source toolkit and interactive AI Agent playbook for **Windows 10/11** users to safely connect **local folders ↔ GitHub repositories** (private or public), featuring two **clearly separated, coexisting** plans and **bilingual step-by-step guides written for both humans and AI Agents**.
+A free, open-source toolkit and interactive AI Agent playbook for **Windows 10/11** users to safely connect **local folders / Google Drive ↔ GitHub repositories** (private or public), featuring three **clearly separated, coexisting** plans and **bilingual step-by-step guides written for both humans and AI Agents**.
 
 ---
 
@@ -33,7 +33,8 @@ All real-world gotchas encountered during setup (PowerShell 5.1 encoding, bracke
 
 - **First-time beginner wanting the most reliable, 0 AI quota setup** → Start with **Plan 1 (Rating: ★★★★★)**
 - **Want to read/edit plain-text notes and manage your repo/PRs/Issues directly in chat** → Set up **Plan 2 (Rating: ★★★★☆ — requires a one-time 2-minute OAuth App setup)**
-- **Long-term power setup (bulk/binary backup + conversational repo management)** → **Coexist Both (Rating: ★★★★★ Best Overall)**
+- **Long-term power setup (bulk/binary backup + conversational repo management)** → **Coexist All Plans (Rating: ★★★★★ Best Overall)**
+- **Want to push deliverables or `.zip` archives from Google Drive to GitHub from your phone—even when your PC is off** → Set up **Plan 3 (Rating: ★★★★★ Best for mobile/cloud, end-to-end verified)**
 
 > **Use the Right AI Window**:
 > - **Plan 1 initial setup**: Give this repo to a **local terminal agent** (such as Antigravity) so it can generate scripts directly; a plain web chat can only coach you verbally step by step.
@@ -77,16 +78,29 @@ To avoid confusion, **Plan 1** and **Plan 2** are described separately below. Th
 
 ---
 
+### Plan 3: Google Drive Staging + GitHub Actions / Local Bridge Dual-Sync
+
+> **Role**: A **PC-optional, mobile-friendly cloud relay** that bypasses both Gemini Desktop local disconnects and GitHub MCP's 100-file / small-file limits.  
+> **Beginner Rating**: ★★★★★ (End-to-end verified; 0 daily AI quota)
+
+- **Guide & Templates**: [`GDRIVE_DUAL_SYNC_GUIDE.md`](./GDRIVE_DUAL_SYNC_GUIDE.md), [`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml), [`sync_gdrive_bridge_example.ps1`](./sync_gdrive_bridge_example.ps1)
+- **What it handles**: Save Gemini outputs (loose files, folders, or `.zip` archives) into `GitHub_Outbox/<repo>/` on Google Drive; then tap **Run workflow** in the GitHub Mobile App / browser to pull via GitHub Actions + `rclone` (safe `.zip` extraction, zip-bomb/secret/case-collision guards) and push natively—even when your PC is off. On Windows, you can also bridge `G:` Drive → a separate local Git repo via `robocopy`.
+- **Daily AI quota**: **0 Antigravity quota** (GitHub Actions is unlimited/free for public repos, 2,000 mins/month free for private repos).
+- **Key gotchas**: **Never put `.git` inside `G:` Drive**; move Google Drive Desktop's cache off `C:` onto a larger drive; and make sure you share the folder with the **Service Account email** (not your own Gmail address).
+
+---
+
 ### Isolation & Coexistence Summary
 
-| Dimension | Plan 1 (Local Script) | Plan 2 (Gemini MCP) |
-| :--- | :--- | :--- |
-| **Beginner rating** | ★★★★★ (Best first setup) | ★★★★☆ (Best conversational repo manager) |
-| **Where it runs** | Local PowerShell / `sync.bat` | Windows Gemini Desktop Task chat |
-| **Auth method** | `gh auth login` + `gh auth setup-git` | GitHub OAuth App (Client ID + Secret in Gemini settings) |
-| **File scope** | All file types (≤ 100 MB per file, bulk OK) | Plain text / Markdown / code ≤ 100 KB |
-| **AI quota** | **0 AI quota** | **Gemini App quota** (0 Antigravity quota) |
-| **Coexistence** | Yes — both can point to the same Private GitHub repo. Use Plan 2 for docs & repo ops, Plan 1 for bulk/binary backups. | Yes — after Plan 2 pushes, the next `sync.bat` run automatically pulls remote commits before pushing local edits. |
+| Dimension | Plan 1 (Local Script) | Plan 2 (Gemini MCP) | Plan 3 (Google Drive Dual-Sync) |
+| :--- | :--- | :--- | :--- |
+| **Beginner rating** | ★★★★★ (Best first setup) | ★★★★☆ (Best conversational repo manager) | ★★★★★ (Best mobile/cloud bulk relay) |
+| **Where it runs** | Local PowerShell / `sync.bat` | Windows Gemini Desktop Task chat | GitHub Actions cloud (or local `robocopy` bridge) |
+| **Auth method** | `gh auth login` + `gh auth setup-git` | GitHub OAuth App (Client ID + Secret) | Google Service Account JSON + single shared folder |
+| **File scope** | All file types (≤ 100 MB per file, bulk OK) | Plain text / Markdown / code ≤ 100 KB | All types / bulk / auto-unzip `.zip` (≤ 95 MB per file) |
+| **AI quota** | **0 AI quota** | **Gemini App quota** (0 Antigravity quota) | **0 Antigravity quota** |
+| **Requires PC powered on?** | Yes | Yes | **No (trigger from phone anytime)** |
+| **Coexistence** | Yes — all three can target the same GitHub repo using `git pull --rebase` safely without conflict. | Same | Same |
 
 ---
 
@@ -104,6 +118,9 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 | [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) | **Hands-On Lessons & FAQ**: PowerShell BOM & bracket paths, sparse-checkout, Gemini Desktop OAuth setup for GitHub MCP, and dual-plan conflict prevention | Read when setting up MCP or troubleshooting |
 | [./plan1_local_git_agent_sync_2.md](./plan1_local_git_agent_sync_2.md) | **Plan 1 Primary Guide & Task Spec**: local Git init, credential checks, and zero-quota `sync.bat` | Read **only** when the user picks Plan 1 |
 | [./plan2_gemini_desktop_task_github_mcp_1.md](./plan2_gemini_desktop_task_github_mcp_1.md) | **Plan 2 Primary Guide & Task Spec**: Windows Gemini Task + GitHub official MCP (OAuth) setup & upload | Read **only** when the user picks Plan 2 |
+| [./GDRIVE_DUAL_SYNC_GUIDE.md](./GDRIVE_DUAL_SYNC_GUIDE.md) | **Plan 3 Primary Guide**: Google Drive staging + GitHub Actions / local `robocopy` dual-sync guide & FAQ | Read **only** when the user picks Plan 3 |
+| [./.github/workflows/sync-from-gdrive.yml](./.github/workflows/sync-from-gdrive.yml) | **Plan 3 Cloud Workflow Template**: `rclone` pull, safe `.zip` extract, security/case guards, native `git push` | Add to target repo for cloud sync |
+| [./sync_gdrive_bridge_example.ps1](./sync_gdrive_bridge_example.ps1) | **Plan 3 Local Bridge Example**: PowerShell 5.1 `robocopy` one-way sync from `G:` Drive (UTF-8 BOM) | Reference when wiring local `G:` bridge |
 | [./plan1_local_git_agent_sync_1.md](./plan1_local_git_agent_sync_1.md) | *(Legacy Archive)* Earlier Plan 1 draft superseded by `_2.md` | **Skip by default**; do not use as entry point |
 
 ---

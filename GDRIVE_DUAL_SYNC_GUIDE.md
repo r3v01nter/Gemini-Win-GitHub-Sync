@@ -106,9 +106,19 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 - **网页填写 Secret 报错 `密钥名称只能包含字母数字字符...`**：浏览器自动翻译或复制粘贴时混入了空格/冒号；关闭翻译后手动输入 `GDRIVE_FOLDER_ID` / `GDRIVE_SA_JSON`，或改用第四步的 `gh secret set` 命令一键写入。
 - **Workflow 提示 `Missing secret`**：检查 Secret 名称拼写是否严格为 `GDRIVE_SA_JSON` 和 `GDRIVE_FOLDER_ID`。
 - **Workflow 运行全绿但显示 `Staged 0 file(s)`**：
-  1. 确认共享给服务账号的是 `GitHub_Outbox/<仓库名>` 本身，且 `GDRIVE_FOLDER_ID` 对应的是子文件夹而非父级 `GitHub_Outbox`；
-  2. 确认文件已在**网页版** Google Drive 看到（若刚从本机 `G:` 盘写入，桌面端可能尚未上传完成）；
-  3. 本工作流已移除 `--fast-list` 并会打印 `[DEBUG] Files visible in gdrive_outbox:` 方便排查。
+  1. **最常见原因**：在「共享 → 有访问权限的人」里**漏加了服务账号邮箱**（形如 `xxx@project-id.iam.gserviceaccount.com`，注意不是你自己的 `@gmail.com` 邮箱！），导致 Google Drive API 静默返回空列表；
+  2. 确认共享给服务账号的是 `GitHub_Outbox/<仓库名>` 本身（或父级 `GitHub_Outbox`），且 `GDRIVE_FOLDER_ID` 对应的是子文件夹而非父级；
+  3. 确认文件已在**网页版** Google Drive 看到（若刚从本机 `G:` 盘写入，桌面端可能尚未上传完成）；
+  4. 本工作流已移除 `--fast-list` 并会打印 `[DEBUG] Files visible in gdrive_outbox:` 方便排查。
+- **多个仓库想复用云端直推**：不用新建 Google Cloud 项目或服务账号——直接把父级 `GitHub_Outbox` 文件夹共享给同一个服务账号邮箱一次（查看者），之后给新仓库放同一份 `.github/workflows/sync-from-gdrive.yml` 并写入 `GDRIVE_FOLDER_ID` / `GDRIVE_SA_JSON`（可选 `TARGET_SUBDIR`）即可。
+- **GitHub Actions 的 `Install rclone and rsync` 偶尔卡住**：极少数情况下 Ubuntu 镜像源响应慢会卡在 `apt-get`；直接点 Cancel 重跑一次（通常 15–25 秒完成）。
+
+---
+
+## 实测验证记录
+
+- **云端通道（GitHub Actions + `rclone`）**：已完成端到端实测——从 Google Drive 中转目录拉取测试文件、通过安全/体积/大小写护栏，并在 ~25 秒内自动提交推送到 GitHub；同时验证了 `TARGET_SUBDIR` 子目录精准落盘。
+- **本机桥接通道（`sync_gdrive_bridge_example.ps1`）**：已在 Windows PowerShell 5.1 沙盒完成实测（含 `[12]` 方括号路径与中文文件名拷贝、`.env`/`*secret*`/`sync.ps1`/`.gdoc` 严格排除、`robocopy` 返回码 `3` 正确归零为 `0`、以及缺失目录时友好提示并正常退出）。
 - **Workflow 报 `[SENSITIVE_NAME:...]` / `[SUSPECTED_SECRET]` / `[CASE_COLLISION...]` / `[SIZE>95MB]`**：安全或 Windows 大小写防撞拦截已生效，按报错路径回 Google Drive 中转目录排查后重新触发。
 - **开启 `export_google_docs` 仍想导出为 `.md`**：Ubuntu 自带 apt 源的 `rclone` 版本可能较旧；默认配置已使用兼容性最好的 `docx,xlsx,pptx,pdf`。如需导出 Markdown，请在 Workflow 安装步骤改为下载官方最新 `rclone` 后再将格式改为 `md,csv,pptx,pdf`。
 - **本机提示未检测到 `G:` 盘**：启动 Google Drive 桌面版待 `G:` 盘挂载后再跑一次即可；期间本机仓库未被修改。
