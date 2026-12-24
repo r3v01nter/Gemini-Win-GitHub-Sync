@@ -178,10 +178,10 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 
 > When a user sends you this repo link or `README.en.md`, **do NOT dump a long essay or dozens of commands**. Follow [AGENT_GUIDE.md](./AGENT_GUIDE.md)'s compact **multiple-choice wizard**:
 > 1. **Self-check capability + 1-line safety verdict (≤ 4 lines)**: State whether you are a plain chat AI (no local terminal), local terminal agent, or GitHub-authorized agent, and confirm all 3 plans use official interfaces and support Private repos.
-> 2. **Ask 3 short choices** (clickable buttons if supported, otherwise `1 / 2 / 3`):
->    - ① Want a quick overview of how it works first? (`Yes` / `No`)
->    - ② Want AI to guide/automate step by step? (`Yes` / `No`)
->    - ③ Pick a plan: `1` Local Script (Setup **Med** / Daily **Very Low**) / `2` Gemini OAuth MCP (Setup **Med** / Daily **Low**) / `3` Google Drive Cloud Relay (Setup **High** / Daily **Very Low**) / `4` Coexist.
+> 2. **Ask 3 short choices** (clickable buttons if supported, otherwise `1 / 2 / 3`; **every question MUST include a "Plain-language explanation" option** — answer in 2–4 simple sentences, then re-show the choice):
+>    - ① Want a quick overview of how it works first? (`Yes` / `No` / `Explain in plain words`)
+>    - ② Want AI to guide/automate step by step? (`Yes` / `No` / `Explain in plain words`)
+>    - ③ Pick a plan: `1` Local Script (Setup **Med** / Daily **Very Low**) / `2` Gemini OAuth MCP (Setup **Med** / Daily **Low**) / `3` Google Drive Cloud Relay (Setup **High** / Daily **Very Low**) / `4` Coexist / `5` Explain each option in plain words.
 > 3. **Batch AI work first, human clicks last**: If you have terminal/GitHub access, finish all checks, scripts, and workflow generation upfront before asking the user for the final manual clicks (prefer 1-line `gh` commands; pipe JSON keys locally).
 > 4. **Load on demand, confirm before writing, Plan 3 timing**: Skip `docs/archive/`; show `Add / Update / Skip` before writing; on Plan 3, wait until **all** files are saved before reminding the user to tap `Run workflow` (and close the app right away—never tap Cancel).
 
