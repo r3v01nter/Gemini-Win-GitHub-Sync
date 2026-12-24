@@ -95,7 +95,7 @@ function Find-SecretRulesInFile {
 
 Set-Location -LiteralPath $PSScriptRoot
 
-$statusLines = @(git status --porcelain)
+$statusLines = @(git -c core.quotepath=false status --porcelain -uall)
 if ($LASTEXITCODE -ne 0) {
     Write-Host '[错误] 无法读取 Git 状态，请确认当前目录已正确初始化。' -ForegroundColor Red
     exit 1
@@ -112,7 +112,7 @@ $blockedLarge = @()
 $blockedCase = @()
 
 $trackedLower = @{}
-foreach ($tf in @(git ls-files)) {
+foreach ($tf in @(git -c core.quotepath=false ls-files)) {
     if (-not [string]::IsNullOrWhiteSpace($tf)) {
         $trackedLower[$tf.ToLowerInvariant()] = $tf
     }
@@ -141,8 +141,9 @@ foreach ($line in $statusLines) {
             }
         }
 
-        if (Test-Path -LiteralPath $relPath -PathType Leaf) {
-            $item = Get-Item -LiteralPath $relPath -Force
+        $fullPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($PSScriptRoot, $relPath.Replace('/', [System.IO.Path]::DirectorySeparatorChar)))
+        if ([System.IO.File]::Exists($fullPath)) {
+            $item = [System.IO.FileInfo]::new($fullPath)
             if ($item.Length -gt $MaxFileSizeBytes) {
                 $sizeMB = [Math]::Round($item.Length / 1MB, 2)
                 $blockedLarge += "$relPath ($sizeMB MB)"

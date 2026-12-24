@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" role="img" aria-label="Plan 1: How Git, gh CLI, and sync.bat work together">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <style>
+      .bg { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; }
+      .title { font: 700 18px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 12px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #475569; }
+      .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; rx: 12; }
+      .card-blue { fill: #eff6ff; stroke: #60a5fa; stroke-width: 1.6; rx: 12; }
+      .card-green { fill: #f0fdf4; stroke: #4ade80; stroke-width: 1.6; rx: 12; }
+      .card-amber { fill: #fffbeb; stroke: #fbbf24; stroke-width: 1.6; rx: 12; }
+      .h { font: 700 14px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #0f172a; }
+      .b { font: 400 12px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #334155; }
+      .mono { font: 600 11.5px ui-monospace, SFMono-Regular, Consolas, monospace; fill: #1e293b; }
+      .badge { font: 700 11px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #1d4ed8; }
+      .badge-g { font: 700 11px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #15803d; }
+      .badge-a { font: 700 11px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #b45309; }
+      .line { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #64748b; stroke-width: 1.6; stroke-dasharray: 5 4; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect x="4" y="4" width="912" height="342" rx="16" class="bg"/>
+  <text x="28" y="36" class="title">方案一：Git、GitHub CLI (gh) 与 sync.bat 的分工关系</text>
+  <text x="28" y="57" class="subtitle">Plan 1 Architecture — One-time login via gh, daily zero-quota double-click via sync.bat (no secrets inside scripts)</text>
+
+  <!-- Step 1: Local Folder -->
+  <rect x="28" y="88" width="196" height="168" class="card"/>
+  <text x="44" y="114" class="badge">本地文件夹 / Local Folder</text>
+  <text x="44" y="138" class="h">你的资料目录</text>
+  <text x="44" y="162" class="b">• Markdown / 代码 / 笔记</text>
+  <text x="44" y="182" class="b">• PDF / Word / 图片 / ZIP</text>
+  <text x="44" y="202" class="b">• .gitignore 自动排除临时文件</text>
+  <rect x="44" y="216" width="164" height="26" rx="6" fill="#f1f5f9"/>
+  <text x="54" y="233" class="mono">sync.bat → sync.ps1</text>
+
+  <!-- Step 2: Security & Git Script -->
+  <rect x="266" y="88" width="234" height="168" class="card-blue"/>
+  <text x="282" y="114" class="badge">① 每天只需双击 / Daily</text>
+  <text x="282" y="138" class="h">sync.bat → sync.ps1</text>
+  <text x="282" y="162" class="b">• core.quotepath=false + -uall</text>
+  <text x="282" y="182" class="b">• 拦截 &gt;95 MB 与敏感文件名</text>
+  <text x="282" y="202" class="b">• 9 条密钥正则 + 撞名检查</text>
+  <text x="282" y="222" class="b">• 自动先 pull --rebase 再 push</text>
+  <text x="282" y="242" class="badge-g">✓ 中文路径 &amp; [ ] 方括号安全</text>
+
+  <!-- Step 3: Git Engine -->
+  <rect x="542" y="88" width="144" height="168" class="card"/>
+  <text x="558" y="114" class="badge">② 上传引擎</text>
+  <text x="558" y="138" class="h">Git for Win</text>
+  <text x="558" y="164" class="b">记录版本历史</text>
+  <text x="558" y="184" class="b">计算增量改动</text>
+  <text x="558" y="204" class="b">HTTPS 加密</text>
+  <text x="558" y="224" class="b">推送到远端</text>
+
+  <!-- Step 4: GitHub Repo -->
+  <rect x="728" y="88" width="164" height="168" class="card-green"/>
+  <text x="744" y="114" class="badge-g">③ 远端仓库 / Cloud</text>
+  <text x="744" y="138" class="h">GitHub Private</text>
+  <text x="744" y="164" class="b">• 私有仓库安全备份</text>
+  <text x="744" y="184" class="b">• 保留完整修改历史</text>
+  <text x="744" y="204" class="b">• 手机 App 随时查阅</text>
+  <rect x="744" y="216" width="132" height="26" rx="6" fill="#dcfce7"/>
+  <text x="758" y="233" class="badge-g">日常 0 AI 额度</text>
+
+  <!-- Bottom Auth Card: gh CLI -->
+  <rect x="266" y="276" width="420" height="50" class="card-amber"/>
+  <text x="284" y="297" class="badge-a">仅首次配置一次 / One-time Auth：GitHub CLI (gh)</text>
+  <text x="284" y="315" class="mono">gh auth login  →  gh auth setup-git   (凭据存系统管理器，不写进脚本)</text>
+
+  <!-- Arrows -->
+  <line x1="224" y1="172" x2="262" y2="172" class="line"/>
+  <line x1="500" y1="172" x2="538" y2="172" class="line"/>
+  <line x1="686" y1="172" x2="724" y2="172" class="line"/>
+  <path d="M 614 276 L 614 260" class="dash"/>
+</svg>

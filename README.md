@@ -31,10 +31,15 @@
 
 ## 30 秒速选：按「设备端」一看就懂（新手推荐度）
 
-- **【电脑端】日常最稳、最简单（主力）** → **方案一（推荐度：★★★★★）**：文件放本地文件夹 → 双击 `sync.bat` 回车，**0 AI 额度**。
-- **【电脑端】想边聊边整理文档 / 修链接 / 管 PR 与 Issue（辅助）** → **方案二（推荐度：★★★★☆）**：Windows 版 Gemini 桌面端 Task 模式挂载本地文件夹 + GitHub OAuth MCP（首次需 2 分钟配 OAuth）。
-- **【手机端】出门在外 / 电脑彻底关机推大批量或 `.zip`（主力）** → **方案三（推荐度：★★★★★）**：文件存进 Google Drive `GitHub_Outbox/<仓库名>/` → **等 AI 全部存完后** → 手机 GitHub App 点「运行工作流」（点完即可直接关 App）。
-- **长期主力推荐**：三套方案**按需共存（★★★★★）**，日常开聊顺手带一句 **`【电脑端】`** 或 **`【手机端】`**，AI 就不会给错步骤！
+- **【电脑端】日常最稳、最简单（主力）** → **方案一**：文件放本地文件夹 → 双击 `sync.bat` 回车（首次 **中** / 日常 **极低**，**0 AI 额度**）。
+- **【电脑端】想边聊边整理文档 / 修链接 / 管 PR 与 Issue（辅助）** → **方案二**：Windows 版 Gemini 桌面端 Task 模式挂载本地文件夹 + GitHub OAuth MCP（首次 **中**，2 分钟 OAuth / 日常 **低**）。
+- **【手机端】出门在外 / 电脑彻底关机推大批量或 `.zip`（主力）** → **方案三**：文件存进 Google Drive `GitHub_Outbox/<仓库名>/` → **等 AI 全部存完后** → 手机 GitHub App 点「运行工作流」（首次 **高**，配一次服务账号 / 日常 **极低**，点完即可直接关 App）。
+- **长期主力推荐**：三套方案**按需共存**，日常开聊顺手带一句 **`【电脑端】`** 或 **`【手机端】`**，AI 就不会给错步骤！
+
+> **一键复制开场白（发给任何 AI 最稳）**：
+> ```text
+> 请先阅读 https://github.com/r3v01nter/Gemini-Win-GitHub-Sync 的 AGENT_GUIDE.md；先别输出长篇报告或命令，按里面的「选择题向导协议」一步步出选择题带我选，并且每题都带“大白话解释”选项。
+> ```
 
 > **找对你的 AI 搭档（避免走错窗口）**：
 > - **方案一首次搭建**：发给**具备本机终端权限的 AI 代理**（如 Antigravity）可直接帮你生成脚本；若发给普通网页版 AI，它只能充当教练口头一步步指导你手动建文件。
@@ -116,18 +121,26 @@
 
 ```text
 Gemini-Win-GitHub-Sync/
-├── .github/workflows/
-│   └── sync-from-gdrive.yml            # 方案三云端 Workflow（支持手机一键触发与 .zip 安全解压）
+├── .gitattributes                      # 统一 LF/CRLF 行尾规范
+├── .github/
+│   ├── dependabot.yml                  # Actions 依赖月度自动检查
+│   └── workflows/
+│       ├── repo-check.yml              # 仓库自检（链接/BOM/密钥/YAML/pwsh/护栏测试）
+│       └── sync-from-gdrive.yml        # 方案三云端 Workflow（支持手机一键触发与 .zip 安全解压）
+├── LICENSE                             # MIT 开源协议
 ├── README.md / README.en.md            # 中英文总览、作用/弊端/场景对比与入口
 ├── STEP_BY_STEP_GUIDE.md / .en.md      # 中英文三方案胎教级操作手册（最简人机接力版）
-├── AGENT_GUIDE.md                      # AI Agent 专用导读（省 Token 路由、命令接力带教协议与红线）
-├── SETUP_LESSONS_AND_FAQ.md            # 实战避坑大全（BOM/方括号/OAuth/大小写冲突）
+├── AGENT_GUIDE.md                      # AI Agent 专用导读（省 Token 路由、向导协议与红线）
+├── SETUP_LESSONS_AND_FAQ.md / .en.md   # 中英文实战避坑大全（BOM/方括号/OAuth/大小写冲突）
 ├── sync.bat / sync.ps1                 # 方案一根目录双击一键同步脚本
 ├── docs/
-│   ├── plans/                          # 三套正式方案主文档
-│   │   ├── plan1_local_git_agent_sync_2.md
-│   │   ├── plan2_gemini_desktop_task_github_mcp_1.md
-│   │   └── plan3_gdrive_dual_sync_guide.md
+│   ├── assets/                         # 脱敏 SVG 示意图（无真实邮箱/密钥）
+│   │   ├── plan1_git_gh_sync_flow.svg
+│   │   └── plan3_gdrive_share_diagram.svg
+│   ├── plans/                          # 三套正式方案主文档（均含 .md 与 .en.md）
+│   │   ├── plan1_local_git_agent_sync_2.md / .en.md
+│   │   ├── plan2_gemini_desktop_task_github_mcp_1.md / .en.md
+│   │   └── plan3_gdrive_dual_sync_guide.md / .en.md
 │   └── archive/                        # 历史旧版归档（默认跳过）
 │       └── plan1_local_git_agent_sync_1.md
 └── scripts/
@@ -165,7 +178,16 @@ Gemini-Win-GitHub-Sync/
 
 ---
 
-## 动手前必看的 3 条避坑与安全前提
+## 脱敏示意图（速看易踩坑点）
+
+- **方案一原理简图（`Git`、`gh` 与 `sync.bat` 的分工）**：
+  ![方案一 Git、gh 与 sync.bat 关系示意图](./docs/assets/plan1_git_gh_sync_flow.svg)
+- **方案三两个最高频踩坑点（复制子文件夹 ID + 共享给服务账号邮箱）**：
+  ![方案三 Google Drive 子文件夹 ID 与服务账号共享脱敏示意图](./docs/assets/plan3_gdrive_share_diagram.svg)
+
+---
+
+## 动手前必看的 4 条避坑与安全前提
 
 - **Gemini 内置 GitHub 集成目前仅支持只读**：网页版和手机版无法挂载本地文件夹或推送，必须在 Windows 版桌面端通过本仓库的方案一（本地 Git）或方案二（自定义 GitHub MCP）补齐写入能力。
 - **公开仓库（Public）不等于允许写入**：个人学习笔记和资料请始终保持 **私有（Private）**，切勿为了测试上传把私人仓库改成公开。
@@ -178,7 +200,7 @@ Gemini-Win-GitHub-Sync/
 
 > 如果用户直接将本仓库链接或本 `README.md` 发送给你，**严禁一上来输出长篇报告或几十条命令**！请严格遵循 [AGENT_GUIDE.md](./AGENT_GUIDE.md) 的 **「选择题向导协议」**：
 > 1. **先自检能力 + 一句话安全回报（≤ 4 行）**：明确自己是否有本机终端/GitHub 权限（普通聊天 AI 不得假装代劳），并确认三套方案均只使用官方合法接口、支持私有仓库。
-> 2. **连续出 3 道极简选择题**（支持按钮则出按钮，否则用 `1 / 2 / 3` 编号；**每道题末尾都必须带一个「用大白话解释这一步的原理/影响」选项**，用户点了就先用 2–4 句讲明白再让其重选）：
+> 2. **出 3 道极简选择题**（支持按钮则出按钮，否则用 `1 / 2 / 3` 编号；**每道题末尾都必须带一个「用大白话解释这一步的原理/影响」选项**，用户点了就先用 2–4 句讲明白再让其重选）：
 >    - ① 是否需要先了解运行逻辑？（是 / 否 / 大白话解释）
 >    - ② 是否由 AI 全程引导/代理推进？（是 / 否 / 大白话解释）
 >    - ③ 选择方案：`1` 本机脚本（首次 **中** / 日常 **极低**） / `2` Gemini OAuth MCP（首次 **中** / 日常 **低**） / `3` Google Drive 云端直推（首次 **高** / 日常 **极低**） / `4` 多套共存 / `5` 大白话解释原理与区别。

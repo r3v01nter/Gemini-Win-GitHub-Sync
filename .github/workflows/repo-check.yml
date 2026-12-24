@@ -7,6 +7,7 @@ on:
       - "**.md"
       - "**.ps1"
       - "**.bat"
+      - "docs/assets/**"
       - ".github/workflows/**"
       - ".github/dependabot.yml"
   pull_request:
@@ -31,7 +32,9 @@ jobs:
           import ast
           import pathlib
           import re
+          import subprocess
           import sys
+          import xml.etree.ElementTree as ET
           import yaml
 
           root = pathlib.Path(".").resolve()
@@ -81,7 +84,7 @@ jobs:
               if secret_re.search(text):
                   errors.append(f"[SUSPECTED_SECRET] {f.relative_to(root)}")
 
-          # 4. Validate GitHub Actions YAML, Dependabot YAML, & embedded PYEOF blocks
+          # 4. Validate GitHub Actions YAML, Dependabot YAML, bash syntax, & embedded PYEOF blocks
           for yml_path in sorted((root / ".github/workflows").glob("*.yml")):
               content = yml_path.read_text(encoding="utf-8")
               data = yaml.safe_load(content)
@@ -93,6 +96,11 @@ jobs:
               for job_name, job in data["jobs"].items():
                   for step in job.get("steps", []):
                       run_str = step.get("run", "")
+                      step_shell = step.get("shell", "")
+                      if step_shell == "bash" and run_str.strip():
+                          res = subprocess.run(["bash", "-n"], input=run_str, text=True, capture_output=True)
+                          if res.returncode != 0:
+                              errors.append(f"[BASH_SYNTAX] {yml_path.relative_to(root)}:{job_name}:{step.get('name','')}: {res.stderr.strip()}")
                       if "python3 - << 'PYEOF'" in run_str:
                           m = re.search(r"python3 - << 'PYEOF'\r?\n(.*?)\r?\nPYEOF", run_str, re.S)
                           if not m:
@@ -102,6 +110,13 @@ jobs:
                               ast.parse(m.group(1))
                           except SyntaxError as exc:
                               errors.append(f"[PY_SYNTAX] {yml_path.relative_to(root)}:{job_name}: {exc}")
+
+          # 5. Validate SVG XML well-formedness
+          for svg_path in sorted((root / "docs/assets").glob("*.svg")):
+              try:
+                  ET.parse(svg_path)
+              except ET.ParseError as exc:
+                  errors.append(f"[INVALID_SVG] {svg_path.relative_to(root)}: {exc}")
 
           dep_path = root / ".github/dependabot.yml"
           if dep_path.exists():
@@ -115,7 +130,7 @@ jobs:
                   print(f"  - {e}")
               sys.exit(1)
 
-          print("Repository self-check passed: 0 broken links, BOM OK, 0 secrets, YAML & Python AST OK.")
+          print("Repository self-check passed: 0 broken links, BOM OK, 0 secrets, YAML/bash/SVG/Python AST OK.")
           PYEOF
 
       - name: Check PowerShell script syntax via pwsh
@@ -135,6 +150,49 @@ jobs:
               }
           }
           if ($failed) { exit 1 }
+
+      - name: Regression-test sync.ps1 on Chinese path, brackets, and untracked subdir
+        shell: pwsh
+        run: |
+          $tmpRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("sync-test-" + [guid]::NewGuid().ToString("N"))
+          $repoDir = Join-Path $tmpRoot "repo[12]test"
+          New-Item -ItemType Directory -Path $repoDir -Force | Out-Null
+          try {
+              Push-Location -LiteralPath $repoDir
+              try {
+                  git init -b main | Out-Null
+              } finally {
+                  Pop-Location
+              }
+              Copy-Item -LiteralPath (Join-Path $PWD "sync.ps1") -Destination (Join-Path $repoDir "sync.ps1") -Force
+              $subDir = Join-Path $repoDir "新目录"
+              New-Item -ItemType Directory -Path $subDir -Force | Out-Null
+              $fakeToken = "ghp" + "_" + ("Q" * 24)
+              $zhFile = Join-Path $subDir "中文笔记.md"
+              [System.IO.File]::WriteAllText($zhFile, "token=$fakeToken", [System.Text.UTF8Encoding]::new($false))
+
+              $output = (& pwsh -NoProfile -File (Join-Path $repoDir "sync.ps1") 2>&1 | Out-String)
+              $rc = $LASTEXITCODE
+              if ($rc -eq 0) {
+                  Write-Host "::error::sync.ps1 failed to block fake secret inside Chinese untracked subfolder!"
+                  Write-Host $output
+                  exit 1
+              }
+              if ($output -notmatch 'GITHUB_TOKEN') {
+                  Write-Host "::error::sync.ps1 exited non-zero but did not report GITHUB_TOKEN!"
+                  Write-Host $output
+                  exit 1
+              }
+              if ($output.Contains($fakeToken)) {
+                  Write-Host "::error::sync.ps1 leaked matched secret plaintext!"
+                  exit 1
+              }
+              Write-Host "[PASS] sync.ps1 blocked fake secret in [12]/新目录/中文笔记.md with no plaintext echo"
+          } finally {
+              if (Test-Path -LiteralPath $tmpRoot) {
+                  Remove-Item -LiteralPath $tmpRoot -Recurse -Force
+              }
+          }
 
       - name: Test workflow guardrails with synthetic ZIPs and secret cases
         shell: bash

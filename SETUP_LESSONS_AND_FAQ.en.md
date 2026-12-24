@@ -29,11 +29,11 @@ All three plans are **free within official free tiers**, **support Private repos
 
 ### 2.2 Square Brackets `[ ]` in Local Paths
 - **Symptom**: If a folder path contains brackets (e.g. `D:\Projects\[01]Notes`), PowerShell's `Set-Location`, `Test-Path`, `Get-Item`, and `Copy-Item` interpret `[01]` as wildcard ranges and fail to locate the folder.
-- **Fix**: Always pass **`-LiteralPath`** on every path cmdlet:
+- **Fix**: Always pass **`-LiteralPath`** on path cmdlets. **Subtle PowerShell 5.1 trap**: when `$PWD` itself contains `[12]`, calling `Test-Path -LiteralPath` with a **relative** path can still return `False`! Always build the full path and use `[System.IO.File]::Exists($fullPath)` + `[System.IO.FileInfo]::new($fullPath)` (and pass `-c core.quotepath=false -uall` to `git status`/`ls-files` so Chinese names and new untracked subfolders are never skipped):
   ```powershell
   Set-Location -LiteralPath $PSScriptRoot
-  Test-Path -LiteralPath $relPath -PathType Leaf
-  Get-Item -LiteralPath $relPath -Force
+  $fullPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($PSScriptRoot, $relPath))
+  [System.IO.File]::Exists($fullPath)
   ```
 
 ### 2.3 `gh` Is Logged In, Yet `git push` Fails Auth

@@ -109,8 +109,11 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 ## Troubleshooting
 
 - **`Error 403: Google Drive API has not been used...`**: Open the `activationUrl` in the error log, click **Enable**, wait 10–30 seconds, and re-run.
-- **Green run with `Staged 0 file(s)`**: Check that the Service Account email (`@...iam.gserviceaccount.com`) is listed under **Share**, verify `GDRIVE_FOLDER_ID` is the subfolder ID (not parent), and confirm files appear in Google Drive Web.
+- **Secret name rejected in browser UI**: Browser auto-translation or stray spaces/colons break the Name field. Turn off translation and type `GDRIVE_FOLDER_ID` / `GDRIVE_SA_JSON` manually, or use the `gh secret set` CLI commands in Step 4.
+- **Green run with `Staged 0 file(s)`**: Check that the Service Account email (`@...iam.gserviceaccount.com`) is listed under **Share**, verify `GDRIVE_FOLDER_ID` is the subfolder ID (not parent), and confirm files appear in Google Drive Web. To inspect visible filenames temporarily, set `debug_listing` to `true` and re-run.
+- **Reuse across multiple repos**: Share the parent `GitHub_Outbox` folder once with the same Service Account email (Viewer), then reuse the same workflow file and `gh secret set` commands on any new repo (no need for a second GCP project).
 - **Security / size / case guardrails**: Files matching sensitive names (`.env*`, `*.pem`, `*.key`, `auth.json`, `*secret*`, `*token*`, `*credential*`), token-like content regexes, > 95 MB size, `.git`/`.github` inside archives, or Windows case collisions fail loudly with a `::error::` list.
+- **Exporting Google Docs as Markdown**: The workflow already pins `rclone v1.76.1` (SHA256-verified), which supports `.md` export. To switch from the default `docx,xlsx,pptx,pdf`, edit `--drive-export-formats` to `md,csv,pptx,pdf`.
 - **Verified results**:
-  - Cloud channel (`GitHub Actions` + `rclone`): end-to-end verified pulling, passing guardrails, and pushing to GitHub in ~25 seconds (and verified `TARGET_SUBDIR` routing).
+  - Cloud channel (`GitHub Actions` + `rclone v1.76.1`): end-to-end verified pulling, passing guardrails, and pushing to GitHub in ~9–25 seconds (and verified `TARGET_SUBDIR` routing).
   - Local bridge (`scripts/sync_gdrive_bridge_example.ps1`): verified in a Windows PowerShell 5.1 sandbox (bracketed `[12]` path, Chinese filename, strict exclusions, `robocopy` exit code `3` reset to `0`, and missing-folder graceful skip).

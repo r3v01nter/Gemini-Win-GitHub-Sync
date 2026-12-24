@@ -31,11 +31,11 @@
 
 ### 2.2 本地路径包含 `[ ]` 方括号被当成通配符
 - **现象**：如果本地文件夹路径包含方括号（例如 `D:\[01]DevTools\MyRepo`），PowerShell 的 `Set-Location`、`Test-Path`、`Get-Item`、`Copy-Item` 默认会把 `[01]` 当成通配符正则区间，导致切换目录失败或误判“找不到文件/不是 Git 仓库”。
-- **解决**：脚本与命令中所有涉及路径的参数，必须统一显式使用 **`-LiteralPath`**，例如：
+- **解决**：脚本与命令中所有涉及路径的参数，必须统一显式使用 **`-LiteralPath`**；**更隐蔽的坑**：在 Windows PowerShell 5.1 里，如果**当前工作目录本身**含 `[12]`，对**相对路径**调用 `Test-Path -LiteralPath $relPath` 仍可能返回 `False`！检查文件存在与体积时优先拼出绝对路径并改用 .NET `[System.IO.File]::Exists($fullPath)` + `[System.IO.FileInfo]::new($fullPath)`（并给 `git status`/`ls-files` 加 `-c core.quotepath=false -uall` 防止中文名与新建子目录绕过检查）：
   ```powershell
   Set-Location -LiteralPath $PSScriptRoot
-  Test-Path -LiteralPath $relPath -PathType Leaf
-  Get-Item -LiteralPath $relPath -Force
+  $fullPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($PSScriptRoot, $relPath))
+  [System.IO.File]::Exists($fullPath)
   ```
 
 ### 2.3 Git 凭据关联（`gh` 已登录但 `git push` 仍报错）

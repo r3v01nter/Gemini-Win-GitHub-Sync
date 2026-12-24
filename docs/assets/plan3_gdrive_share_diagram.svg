@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-label="Plan 3: Redacted visual guide for the 2 most common Google Drive setup traps">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; }
+      .title { font: 700 18px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 12px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #475569; }
+      .panel { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; rx: 12; }
+      .h { font: 700 14.5px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #0f172a; }
+      .b { font: 400 12px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #334155; }
+      .mono { font: 600 11px ui-monospace, SFMono-Regular, Consolas, monospace; fill: #0f172a; }
+      .ok-box { fill: #f0fdf4; stroke: #22c55e; stroke-width: 1.5; rx: 8; }
+      .bad-box { fill: #fef2f2; stroke: #ef4444; stroke-width: 1.5; rx: 8; }
+      .ok-txt { font: 700 11.5px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #15803d; }
+      .bad-txt { font: 700 11.5px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #b91c1c; }
+      .urlbar { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 1.2; rx: 6; }
+      .hl { fill: #dcfce7; stroke: #16a34a; stroke-width: 1.5; rx: 4; }
+      .modal { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.2; rx: 10; }
+      .tag { font: 700 11px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #1d4ed8; }
+      .foot { fill: #eff6ff; stroke: #60a5fa; stroke-width: 1.5; rx: 10; }
+      .foot-txt { font: 600 12.5px "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; fill: #1e3a8a; }
+    </style>
+  </defs>
+
+  <rect x="4" y="4" width="912" height="412" rx="16" class="bg"/>
+  <text x="28" y="36" class="title">方案三最易踩的两个坑（脱敏示意图 / Redacted Visual Guide）</text>
+  <text x="28" y="57" class="subtitle">All emails and IDs below are fictional placeholders — never share real JSON keys or Client Secrets in chat.</text>
+
+  <!-- Left Panel: Subfolder ID -->
+  <rect x="28" y="78" width="420" height="260" class="panel"/>
+  <text x="46" y="106" class="tag">坑 1 / Trap 1 · GDRIVE_FOLDER_ID</text>
+  <text x="46" y="129" class="h">务必双击进入「子文件夹」再复制 ID</text>
+
+  <!-- Browser URL Bar -->
+  <rect x="46" y="148" width="384" height="36" class="urlbar"/>
+  <text x="56" y="170" class="mono">drive.google.com/drive/folders/</text>
+  <rect x="269" y="154" width="152" height="24" class="hl"/>
+  <text x="275" y="170" class="mono">1AbCdEf...XyZ123</text>
+
+  <!-- Breadcrumb -->
+  <rect x="46" y="198" width="384" height="34" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="58" y="219" class="b">我的云端硬盘  &gt;  GitHub_Outbox  &gt;  </text>
+  <rect x="276" y="204" width="102" height="22" class="hl"/>
+  <text x="285" y="219" class="mono">&lt;repo-name&gt;</text>
+
+  <!-- Bad vs Good -->
+  <rect x="46" y="246" width="384" height="36" class="bad-box"/>
+  <text x="58" y="268" class="bad-txt">✗ 错：在父目录 GitHub_Outbox 里只单击选中就复制地址栏</text>
+  <rect x="46" y="290" width="384" height="36" class="ok-box"/>
+  <text x="58" y="312" class="ok-txt">✓ 对：双击点进 &lt;repo-name&gt; 后，只复制 /folders/ 后的 33 位 ID</text>
+
+  <!-- Right Panel: Share with Service Account -->
+  <rect x="472" y="78" width="420" height="260" class="panel"/>
+  <text x="490" y="106" class="tag">坑 2 / Trap 2 · 文件夹共享对象</text>
+  <text x="490" y="129" class="h">共享给「服务账号邮箱」，不是个人 Gmail</text>
+
+  <!-- Mock Share Modal -->
+  <rect x="490" y="148" width="384" height="178" class="modal"/>
+  <text x="506" y="172" class="h">共享 “GitHub_Outbox / &lt;repo-name&gt;”</text>
+
+  <!-- Owner Row (wrong target) -->
+  <rect x="506" y="186" width="352" height="40" class="bad-box"/>
+  <text x="518" y="205" class="mono">you@gmail.com</text>
+  <text x="518" y="220" class="bad-txt">所有者（仅保留自己会导致 Staged 0 file(s)）</text>
+  <text x="796" y="210" class="b">所有者</text>
+
+  <!-- SA Row (correct target) -->
+  <rect x="506" y="236" width="352" height="52" class="ok-box"/>
+  <text x="518" y="255" class="mono">reader@your-project.iam.</text>
+  <text x="518" y="270" class="mono">gserviceaccount.com</text>
+  <rect x="786" y="248" width="60" height="26" rx="5" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="796" y="265" class="ok-txt">查看者</text>
+
+  <text x="506" y="310" class="b">☐ 取消勾选「通知用户」→ 点「共享」（权限选查看者）</text>
+
+  <!-- Bottom Timing Rule Strip -->
+  <rect x="28" y="354" width="864" height="44" class="foot"/>
+  <text x="48" y="381" class="foot-txt">日常时序：AI 全部存进云盘 → 再打开手机 GitHub App → Actions → Sync from Google Drive → Run workflow（点完即关 App，勿点取消）</text>
+</svg>

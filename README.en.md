@@ -31,10 +31,15 @@ All real-world gotchas encountered during setup (PowerShell 5.1 encoding, bracke
 
 ## 30-Second Quick Pick: By Device
 
-- **【PC / Desktop】Simplest & most reliable daily backup** → **Plan 1 (Rating: ★★★★★)**: drop files in your local folder → double-click `sync.bat`, **0 AI quota**.
-- **【PC / Desktop】Chat-based editing, link fixes, PRs & Issues** → **Plan 2 (Rating: ★★★★☆)**: Windows Gemini Desktop Task mode + GitHub OAuth MCP (2-min one-time OAuth setup).
-- **【Mobile / PC Off】Push bulk files or `.zip` archives anytime** → **Plan 3 (Rating: ★★★★★)**: save to Google Drive `GitHub_Outbox/<repo>/` → **after AI finishes saving all files** → tap `Run workflow` in GitHub Mobile App (then close the app right away).
-- **Best overall setup**: **Coexist all three (★★★★★)**—just start a chat with **`[PC]`** or **`[Mobile]`** so the AI always gives you the exact right channel!
+- **【PC / Desktop】Simplest & most reliable daily backup** → **Plan 1**: drop files in your local folder → double-click `sync.bat` (Setup **Med** / Daily **Very Low**, **0 AI quota**).
+- **【PC / Desktop】Chat-based editing, link fixes, PRs & Issues** → **Plan 2**: Windows Gemini Desktop Task mode + GitHub OAuth MCP (Setup **Med**, 2-min one-time OAuth / Daily **Low**).
+- **【Mobile / PC Off】Push bulk files or `.zip` archives anytime** → **Plan 3**: save to Google Drive `GitHub_Outbox/<repo>/` → **after AI finishes saving all files** → tap `Run workflow` in GitHub Mobile App (Setup **High**, one-time Service Account / Daily **Very Low**, then close the app right away).
+- **Best overall setup**: **Coexist all three**—just start a chat with **`[PC]`** or **`[Mobile]`** so the AI always gives you the exact right channel!
+
+> **1-Line Starter Prompt (copy & paste to any AI)**:
+> ```text
+> Read AGENT_GUIDE.md in https://github.com/r3v01nter/Gemini-Win-GitHub-Sync first. Do NOT write a long report or command dump—follow the Interactive Wizard Protocol with short multiple-choice questions, and include a "plain-language explanation" option on every choice.
+> ```
 
 > **Use the Right AI Window**:
 > - **Plan 1 initial setup**: Give this repo to a **local terminal agent** (such as Antigravity) so it can generate scripts directly; a plain web chat can only coach you verbally step by step.
@@ -42,9 +47,9 @@ All real-world gotchas encountered during setup (PowerShell 5.1 encoding, bracke
 
 ---
 
-## Two Separate Plans & Their Clear Boundaries
+## Three Separate Plans & Their Clear Boundaries
 
-To avoid confusion, **Plan 1** and **Plan 2** are described separately below. They use **completely different pipelines** with distinct responsibilities.
+To avoid confusion, **Plan 1**, **Plan 2**, and **Plan 3** are described separately below. They use **completely different pipelines** with distinct responsibilities.
 
 ### Plan 1: Local Git + One-Click Script (`sync.bat` / `sync.ps1`)
 
@@ -116,18 +121,26 @@ To avoid confusion, **Plan 1** and **Plan 2** are described separately below. Th
 
 ```text
 Gemini-Win-GitHub-Sync/
-├── .github/workflows/
-│   └── sync-from-gdrive.yml            # Plan 3 cloud workflow (mobile trigger + safe .zip unzip)
+├── .gitattributes                      # Unified LF/CRLF line endings
+├── .github/
+│   ├── dependabot.yml                  # Monthly Actions dependency checks
+│   └── workflows/
+│       ├── repo-check.yml              # CI self-check (links/BOM/secrets/YAML/pwsh/bash/guards)
+│       └── sync-from-gdrive.yml        # Plan 3 cloud workflow (mobile trigger + safe .zip unzip)
+├── LICENSE                             # MIT License
 ├── README.md / README.en.md            # Bilingual overview, trade-offs & navigation
 ├── STEP_BY_STEP_GUIDE.md / .en.md      # Bilingual beginner guide (command-relay edition)
-├── AGENT_GUIDE.md                      # AI Agent routing, coaching protocol & safety rules
-├── SETUP_LESSONS_AND_FAQ.md            # Hands-on gotchas (BOM/brackets/OAuth/case conflicts)
+├── AGENT_GUIDE.md                      # AI Agent routing, wizard protocol & safety rules
+├── SETUP_LESSONS_AND_FAQ.md / .en.md   # Bilingual gotchas (BOM/brackets/OAuth/case conflicts)
 ├── sync.bat / sync.ps1                 # Plan 1 one-click local sync scripts
 ├── docs/
-│   ├── plans/                          # Primary guides for Plans 1, 2 & 3
-│   │   ├── plan1_local_git_agent_sync_2.md
-│   │   ├── plan2_gemini_desktop_task_github_mcp_1.md
-│   │   └── plan3_gdrive_dual_sync_guide.md
+│   ├── assets/                         # Redacted SVG diagrams (no real emails/secrets)
+│   │   ├── plan1_git_gh_sync_flow.svg
+│   │   └── plan3_gdrive_share_diagram.svg
+│   ├── plans/                          # Primary guides for Plans 1, 2 & 3 (.md + .en.md)
+│   │   ├── plan1_local_git_agent_sync_2.md / .en.md
+│   │   ├── plan2_gemini_desktop_task_github_mcp_1.md / .en.md
+│   │   └── plan3_gdrive_dual_sync_guide.md / .en.md
 │   └── archive/                        # Legacy drafts (skip by default)
 │       └── plan1_local_git_agent_sync_1.md
 └── scripts/
@@ -159,13 +172,22 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 
 ## 3-Step Quick Start (No Command-Line Memorization Needed)
 
-1. **Pick a plan**: Use the 30-Second Decision Guide above to choose Plan 1, Plan 2, or both.
+1. **Pick a plan**: Use the 30-Second Quick Pick above to choose Plan 1, Plan 2, Plan 3, or coexist all three.
 2. **Send to the right AI Agent**: Share this repository URL or [`STEP_BY_STEP_GUIDE.en.md`](./STEP_BY_STEP_GUIDE.en.md) with your AI Agent (local terminal agent like Antigravity for Plan 1 setup; Windows Gemini Desktop Task mode for Plan 2).
 3. **Follow one manual step at a time & confirm**: The agent explains pros/cons and ratings, tells you clearly which actions require manual clicks in GitHub Web or Windows Gemini Desktop (one step at a time), and always shows a file checklist before pushing.
 
 ---
 
-## 3 Essential Ground Rules Before You Start
+## Visual Diagrams (Quick Look at Common Pitfalls)
+
+- **Plan 1 overview (`Git`, `gh`, and `sync.bat`)**:
+  ![Plan 1 Git, gh, and sync.bat flow diagram](./docs/assets/plan1_git_gh_sync_flow.svg)
+- **Plan 3 top 2 setup traps (subfolder ID & Service Account sharing)**:
+  ![Plan 3 Google Drive subfolder ID and Service Account sharing diagram](./docs/assets/plan3_gdrive_share_diagram.svg)
+
+---
+
+## 4 Essential Ground Rules Before You Start
 
 - **Gemini's built-in GitHub integration is currently read-only**: Web and mobile cannot mount local folders or push files directly—use Windows Desktop with Plan 1 (local Git) or Plan 2 (custom GitHub MCP).
 - **Public does not mean writable**: Keep personal study notes and materials in a **Private** repository; making a repo Public never grants write access.
@@ -192,7 +214,7 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 When using both local `sync.bat` and GitHub Web or Plan 2 (MCP), you may occasionally see:
 `error: The following untracked working tree files would be overwritten by merge`
 
-This is **not** repository or script corruption—it is Git's built-in protection against overwriting untracked local files (commonly triggered on case-insensitive Windows when remote has `AGENT_GUIDE.md` and local has an untracked `agent_guide.md`). Resolve it safely in 3 steps (see [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) for full hands-on lessons):
+This is **not** repository or script corruption—it is Git's built-in protection against overwriting untracked local files (commonly triggered on case-insensitive Windows when remote has `AGENT_GUIDE.md` and local has an untracked `agent_guide.md`). Resolve it safely in 3 steps (see [SETUP_LESSONS_AND_FAQ.en.md](./SETUP_LESSONS_AND_FAQ.en.md) for full hands-on lessons):
 
 1. **Back up first**: Copy the conflicting local file(s) outside the repository.
 2. **Sync with remote**: Remove or move the untracked colliding file(s), then run `git pull --rebase --autostash origin main`.
