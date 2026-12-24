@@ -188,6 +188,7 @@ jobs:
                   exit 1
               }
               Write-Host "[PASS] sync.ps1 blocked fake secret in [12]/新目录/中文笔记.md with no plaintext echo"
+              $global:LASTEXITCODE = 0
           } finally {
               if (Test-Path -LiteralPath $tmpRoot) {
                   Remove-Item -LiteralPath $tmpRoot -Recurse -Force
