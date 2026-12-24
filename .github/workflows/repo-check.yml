@@ -8,6 +8,7 @@ on:
       - "**.ps1"
       - "**.bat"
       - ".github/workflows/**"
+      - ".github/dependabot.yml"
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -80,7 +81,7 @@ jobs:
               if secret_re.search(text):
                   errors.append(f"[SUSPECTED_SECRET] {f.relative_to(root)}")
 
-          # 4. Validate GitHub Actions YAML & embedded PYEOF blocks
+          # 4. Validate GitHub Actions YAML, Dependabot YAML, & embedded PYEOF blocks
           for yml_path in sorted((root / ".github/workflows").glob("*.yml")):
               content = yml_path.read_text(encoding="utf-8")
               data = yaml.safe_load(content)
@@ -102,6 +103,12 @@ jobs:
                           except SyntaxError as exc:
                               errors.append(f"[PY_SYNTAX] {yml_path.relative_to(root)}:{job_name}: {exc}")
 
+          dep_path = root / ".github/dependabot.yml"
+          if dep_path.exists():
+              dep_data = yaml.safe_load(dep_path.read_text(encoding="utf-8"))
+              if not isinstance(dep_data, dict) or "updates" not in dep_data:
+                  errors.append("[INVALID_YAML] .github/dependabot.yml")
+
           if errors:
               print("::error::Repository self-check failed:")
               for e in errors:
@@ -111,14 +118,32 @@ jobs:
           print("Repository self-check passed: 0 broken links, BOM OK, 0 secrets, YAML & Python AST OK.")
           PYEOF
 
+      - name: Check PowerShell script syntax via pwsh
+        shell: pwsh
+        run: |
+          $failed = $false
+          Get-ChildItem -Path . -Recurse -Filter '*.ps1' -File | Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' } | ForEach-Object {
+              $tokens = $null
+              $parseErrors = $null
+              [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$parseErrors) | Out-Null
+              if ($parseErrors.Count -gt 0) {
+                  Write-Host "::error::PowerShell syntax error in $($_.FullName):"
+                  $parseErrors | ForEach-Object { Write-Host "  - $_" }
+                  $failed = $true
+              } else {
+                  Write-Host "[PASS] pwsh parse: $($_.Name)"
+              }
+          }
+          if ($failed) { exit 1 }
+
       - name: Test workflow guardrails with synthetic ZIPs and secret cases
         shell: bash
         run: |
           python3 - << 'PYEOF'
+          import io
           import os
           import pathlib
           import re
-          import shutil
           import subprocess
           import sys
           import tempfile
@@ -134,7 +159,7 @@ jobs:
           indent = min(len(l) - len(l.lstrip(" ")) for l in raw_lines if l.strip())
           guardrail_code = "\n".join(l[indent:] if len(l) >= indent else l for l in raw_lines)
 
-          def run_case(name, setup_fn, expect_ok, expect_marker=None):
+          def run_case(name, setup_fn, expect_ok, expect_marker=None, extra_env=None):
               with tempfile.TemporaryDirectory() as td:
                   td_path = pathlib.Path(td)
                   raw_dir = td_path / "gdrive_raw"
@@ -150,6 +175,8 @@ jobs:
                   env["DEBUG_LISTING"] = "false"
                   env["CLEAN_SUBDIR"] = ""
                   env.pop("GITHUB_ENV", None)
+                  if extra_env:
+                      env.update(extra_env)
                   proc = subprocess.run(
                       [sys.executable, str(script_path)],
                       cwd=str(target_dir),
@@ -167,7 +194,6 @@ jobs:
                       sys.exit(1)
                   print(f"[PASS] {name}")
 
-          # 1. Clean normal batch + doc placeholders must pass with 0 false positives
           def case_clean(raw, target):
               (raw / "guide.md").write_text(
                   "Example header: Authorization: Bearer <PAT>\n"
@@ -178,46 +204,82 @@ jobs:
               with zipfile.ZipFile(raw / "ok.zip", "w") as zf:
                   zf.writestr("sub/chapter1.md", "# Chapter 1")
 
-          # 2. Path traversal inside ZIP must be blocked
           def case_traversal(raw, target):
               with zipfile.ZipFile(raw / "evil.zip", "w") as zf:
                   zf.writestr("../escape.txt", "boom")
 
-          # 3. Protected .github inside ZIP must be blocked
+          def case_backslash_traversal(raw, target):
+              with zipfile.ZipFile(raw / "bs.zip", "w") as zf:
+                  zf.writestr("..\\evil.txt", "boom")
+
+          def case_absolute_path(raw, target):
+              with zipfile.ZipFile(raw / "abs.zip", "w") as zf:
+                  zf.writestr("/etc/passwd", "boom")
+
           def case_protected(raw, target):
               with zipfile.ZipFile(raw / "wf.zip", "w") as zf:
                   zf.writestr(".github/workflows/evil.yml", "name: x")
 
-          # 4. Windows case collision inside ZIP must be blocked
+          def case_nested_zip(raw, target):
+              inner = io.BytesIO()
+              with zipfile.ZipFile(inner, "w") as izf:
+                  izf.writestr(".env", "SECRET=1")
+              with zipfile.ZipFile(raw / "outer.zip", "w") as ozf:
+                  ozf.writestr("nested/inner.zip", inner.getvalue())
+
           def case_collision(raw, target):
               with zipfile.ZipFile(raw / "dup.zip", "w") as zf:
                   zf.writestr("Note.md", "a")
                   zf.writestr("note.md", "b")
 
-          # 5. Sensitive filename inside ZIP must be blocked
           def case_sensitive_file(raw, target):
               with zipfile.ZipFile(raw / "env.zip", "w") as zf:
                   zf.writestr(".env", "FOO=BAR")
 
-          # 6. Real-shaped secrets must be caught WITHOUT echoing secret text
+          def case_gbk_chinese(raw, target):
+              with zipfile.ZipFile(raw / "zh.zip", "w") as zf:
+                  info = zipfile.ZipInfo("中文测试.md".encode("gbk").decode("cp437"))
+                  info.flag_bits &= ~0x800
+                  zf.writestr(info, "# 中文")
+
+          def case_stream_bomb(raw, target):
+              with zipfile.ZipFile(raw / "big.zip", "w", zipfile.ZIP_DEFLATED) as zf:
+                  zf.writestr("inflate.txt", b"A" * 200000)
+
           fake_priv = "-----BEGIN " + "RSA PRIVATE KEY-----\nMIIB"
           fake_jwt = "eyJ" + "a" * 16 + ".eyJ" + "b" * 16 + "." + "c" * 16
           fake_bearer = "Authorization: " + "Bearer " + "x" * 28
           fake_db = "postgres://" + "admin" + ":" + "s3cr3tPass" + "@db.local/app"
+          fake_gh = "ghp" + "_" + "Z" * 24
+
           def case_secrets(raw, target):
               (raw / "a.txt").write_text(fake_priv, encoding="utf-8")
               (raw / "b.txt").write_text(fake_jwt, encoding="utf-8")
               (raw / "c.txt").write_text(fake_bearer, encoding="utf-8")
               (raw / "d.txt").write_text(fake_db, encoding="utf-8")
 
+          def case_utf16_secret(raw, target):
+              (raw / "u16.txt").write_bytes(("token=" + fake_gh).encode("utf-16-le"))
+
+          def case_cross_chunk_secret(raw, target):
+              padding = "p" * (1024 * 1024 - 8)
+              (raw / "chunk.txt").write_text(padding + fake_gh, encoding="utf-8")
+
           run_case("clean-and-placeholders", case_clean, True, "Staged 2 file(s)")
           run_case("zip-path-traversal", case_traversal, False, "path traversal")
+          run_case("zip-backslash-traversal", case_backslash_traversal, False, "path traversal")
+          run_case("zip-absolute-path", case_absolute_path, False, "path traversal")
           run_case("zip-protected-github", case_protected, False, "protected directory")
+          run_case("zip-nested-archive", case_nested_zip, False, "nested zip archive")
           run_case("zip-case-collision", case_collision, False, "CASE_COLLISION")
           run_case("zip-sensitive-env", case_sensitive_file, False, "SENSITIVE_NAME")
+          run_case("zip-gbk-chinese", case_gbk_chinese, True, "Staged 1 file(s)")
+          run_case("zip-stream-bomb-limit", case_stream_bomb, False, "exceeded ceiling", extra_env={"MAX_UNZIP_TOTAL_OVERRIDE": "100000"})
           run_case("secret-content-rules", case_secrets, False, "SUSPECTED_SECRET:JWT")
+          run_case("secret-utf16", case_utf16_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
+          run_case("secret-cross-chunk", case_cross_chunk_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
 
-          # Ensure leaked secret values never appear in scanner output
+          # Ensure matched secret plaintext never appears in scanner output
           with tempfile.TemporaryDirectory() as td:
               td_path = pathlib.Path(td)
               raw_dir = td_path / "gdrive_raw"; raw_dir.mkdir()
