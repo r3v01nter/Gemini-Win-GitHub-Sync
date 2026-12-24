@@ -56,7 +56,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 10
 
@@ -104,24 +104,25 @@ jobs:
             echo "[INFO] Target directory: ${CLEAN_SUBDIR}"
           fi
 
-      - name: Install rclone and verify rsync
+      - name: Install pinned rclone (SHA256 verified) and verify rsync
         shell: bash
         run: |
           set -euo pipefail
-          # 优先下载官方最新静态 rclone 二进制（速度快、避免 apt 偶发卡顿，且支持 Google Docs 导出为 md）
-          if ! command -v rclone >/dev/null 2>&1; then
-            mkdir -p "${RUNNER_TEMP}/rclone-dl"
-            if curl -fsSL --retry 3 --max-time 60 "https://downloads.rclone.org/rclone-current-linux-amd64.zip" -o "${RUNNER_TEMP}/rclone-dl/rclone.zip"; then
-              unzip -q -o "${RUNNER_TEMP}/rclone-dl/rclone.zip" -d "${RUNNER_TEMP}/rclone-dl"
-              sudo install -m 755 "${RUNNER_TEMP}/rclone-dl"/rclone-*-linux-amd64/rclone /usr/local/bin/rclone
-            else
-              echo "::warning::Direct rclone download failed, falling back to apt-get with timeout."
-              timeout 120 bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq rclone"
-            fi
-            rm -rf "${RUNNER_TEMP}/rclone-dl"
-          fi
+          RCLONE_VERSION="v1.76.1"
+          RCLONE_ZIP="rclone-${RCLONE_VERSION}-linux-amd64.zip"
+          RCLONE_SHA256="76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31"
+          RCLONE_URL="https://github.com/rclone/rclone/releases/download/${RCLONE_VERSION}/${RCLONE_ZIP}"
+
+          mkdir -p "${RUNNER_TEMP}/rclone-dl"
+          curl -fsSL --retry 3 --max-time 60 "${RCLONE_URL}" -o "${RUNNER_TEMP}/rclone-dl/${RCLONE_ZIP}"
+          echo "${RCLONE_SHA256}  ${RUNNER_TEMP}/rclone-dl/${RCLONE_ZIP}" | sha256sum -c -
+          unzip -q -o "${RUNNER_TEMP}/rclone-dl/${RCLONE_ZIP}" -d "${RUNNER_TEMP}/rclone-dl"
+          sudo install -m 755 "${RUNNER_TEMP}/rclone-dl/rclone-${RCLONE_VERSION}-linux-amd64/rclone" /usr/local/bin/rclone
+          rm -rf "${RUNNER_TEMP}/rclone-dl"
+
           if ! command -v rsync >/dev/null 2>&1; then
-            timeout 120 bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq rsync"
+            echo "::error::rsync is required on runner."
+            exit 1
           fi
           rclone version | head -n 1
 
