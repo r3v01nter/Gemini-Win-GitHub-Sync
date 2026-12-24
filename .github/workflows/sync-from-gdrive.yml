@@ -4,10 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       target_subdir:
-        description: "可选：覆盖默认目标子目录（如 inbox/gemini/待交付；留空则使用仓库变量 TARGET_SUBDIR 或仓库根目录）"
+        description: "可选：覆盖目标子目录（留空则使用仓库变量 TARGET_SUBDIR；均为空时默认 inbox/gdrive；填 . 或 ROOT 才允许仓库根目录）"
         required: false
         default: ""
         type: string
+      debug_listing:
+        description: "仅排障用：是否在日志中列出中转目录文件名清单（默认关闭，保护公开仓库隐私）"
+        required: false
+        default: false
+        type: boolean
       unzip_archives:
         description: "若中转目录包含 .zip 文件，自动安全解压并跳过 .zip 原包"
         required: false
@@ -46,6 +51,7 @@ jobs:
       # 必须直接透传布尔字符串，切勿写 `!= '' && val || 'true'`（GitHub Actions 中 false 会误触发 || 回退）
       RAW_UNZIP_ARCHIVES: ${{ inputs.unzip_archives }}
       RAW_EXPORT_GOOGLE_DOCS: ${{ inputs.export_google_docs }}
+      RAW_DEBUG_LISTING: ${{ inputs.debug_listing }}
       CUSTOM_COMMIT_MSG: ${{ inputs.commit_message }}
 
     steps:
@@ -68,14 +74,35 @@ jobs:
           fi
           echo "UNZIP_ARCHIVES=${RAW_UNZIP_ARCHIVES:-true}" >> "${GITHUB_ENV}"
           echo "EXPORT_GOOGLE_DOCS=${RAW_EXPORT_GOOGLE_DOCS:-false}" >> "${GITHUB_ENV}"
+          echo "DEBUG_LISTING=${RAW_DEBUG_LISTING:-false}" >> "${GITHUB_ENV}"
 
-          RAW_SUBDIR="${INPUT_TARGET_SUBDIR:-${VAR_TARGET_SUBDIR:-}}"
-          CLEAN_SUBDIR="$(printf '%s' "${RAW_SUBDIR}" | sed 's#^/*##; s#/*$##')"
-          if printf '%s' "${CLEAN_SUBDIR}" | grep -Eq '(^|/)\.\.(/|$)'; then
-            echo "::error::Invalid TARGET_SUBDIR containing '..': ${CLEAN_SUBDIR}"
-            exit 1
+          # 目标目录兜底：input > repo var TARGET_SUBDIR > 默认 inbox/gdrive
+          # 仅显式传入 "." 或 "ROOT" 时才允许同步到仓库根目录
+          DEFAULT_SUBDIR="inbox/gdrive"
+          RAW_SUBDIR="${INPUT_TARGET_SUBDIR:-${VAR_TARGET_SUBDIR:-${DEFAULT_SUBDIR}}}"
+          TRIMMED_SUBDIR="$(printf '%s' "${RAW_SUBDIR}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          if [ "${TRIMMED_SUBDIR}" = "." ] || [ "${TRIMMED_SUBDIR}" = "ROOT" ] || [ "${TRIMMED_SUBDIR}" = "root" ]; then
+            echo "IS_ROOT_TARGET=true" >> "${GITHUB_ENV}"
+            echo "CLEAN_SUBDIR=" >> "${GITHUB_ENV}"
+            echo "[INFO] Target directory explicitly set to repository root."
+          else
+            CLEAN_SUBDIR="$(printf '%s' "${TRIMMED_SUBDIR}" | sed 's#^/*##; s#/*$##')"
+            if [ -z "${CLEAN_SUBDIR}" ]; then
+              echo "::error::Target directory resolved to empty. Set TARGET_SUBDIR or pass '.' / 'ROOT' explicitly."
+              exit 1
+            fi
+            if printf '%s' "${CLEAN_SUBDIR}" | grep -Eq '(^|/)\.\.(/|$)'; then
+              echo "::error::Invalid TARGET_SUBDIR containing '..': ${CLEAN_SUBDIR}"
+              exit 1
+            fi
+            if [ "${CLEAN_SUBDIR}" = ".git" ] || [ "${CLEAN_SUBDIR}" = ".github" ] || [[ "${CLEAN_SUBDIR}" == .git/* ]] || [[ "${CLEAN_SUBDIR}" == .github/* ]]; then
+              echo "::error::TARGET_SUBDIR cannot point into protected directory: ${CLEAN_SUBDIR}"
+              exit 1
+            fi
+            echo "IS_ROOT_TARGET=false" >> "${GITHUB_ENV}"
+            echo "CLEAN_SUBDIR=${CLEAN_SUBDIR}" >> "${GITHUB_ENV}"
+            echo "[INFO] Target directory: ${CLEAN_SUBDIR}"
           fi
-          echo "CLEAN_SUBDIR=${CLEAN_SUBDIR}" >> "${GITHUB_ENV}"
 
       - name: Install rclone and verify rsync
         shell: bash
@@ -137,8 +164,12 @@ jobs:
             RCLONE_ARGS+=(--drive-skip-gdocs)
           fi
 
-          echo "[DEBUG] Files visible in gdrive_outbox:"
-          rclone lsf -R "gdrive_outbox:" "${RCLONE_ARGS[@]}" 2>&1 || true
+          echo "[INFO] Outbox summary (count & total size only):"
+          rclone size "gdrive_outbox:" "${RCLONE_ARGS[@]}" 2>&1 || true
+          if [ "${DEBUG_LISTING}" = "true" ]; then
+            echo "[DEBUG] debug_listing=true — listing filenames in gdrive_outbox:"
+            rclone lsf -R "gdrive_outbox:" "${RCLONE_ARGS[@]}" 2>&1 || true
+          fi
           echo "[INFO] Downloading files from gdrive_outbox..."
           rclone copy "gdrive_outbox:" "${RAW_DIR}" "${RCLONE_ARGS[@]}"
 
@@ -303,10 +334,10 @@ jobs:
           set -euo pipefail
           STAGE_DIR="${RUNNER_TEMP}/gdrive_stage"
 
-          if [ -n "${CLEAN_SUBDIR}" ]; then
-            TARGET_DIR="./${CLEAN_SUBDIR}"
-          else
+          if [ "${IS_ROOT_TARGET}" = "true" ]; then
             TARGET_DIR="."
+          else
+            TARGET_DIR="./${CLEAN_SUBDIR}"
           fi
 
           mkdir -p "${TARGET_DIR}"
@@ -319,7 +350,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add -A
+          # 限定 git add 范围到目标目录，避免将目标目录之外的意外改动带入提交
+          git add -A -- "${TARGET_DIR}"
 
           if git diff --cached --quiet; then
             echo "No changes detected after syncing from Google Drive. Skipping commit and push."
