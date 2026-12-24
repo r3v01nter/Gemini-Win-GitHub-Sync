@@ -42,7 +42,7 @@ concurrency:
 jobs:
   sync-from-gdrive:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     env:
       GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
       GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
@@ -172,7 +172,10 @@ jobs:
             rclone lsf -R "gdrive_outbox:" "${RCLONE_ARGS[@]}" 2>&1 || true
           fi
           echo "[INFO] Downloading files from gdrive_outbox..."
+          DL_START="$(date +%s)"
           rclone copy "gdrive_outbox:" "${RAW_DIR}" "${RCLONE_ARGS[@]}"
+          DL_END="$(date +%s)"
+          echo "[TIMING] Download phase took $((DL_END - DL_START))s"
 
       - name: Unpack ZIPs (optional) and run security/size/case guardrails
         shell: bash
@@ -183,18 +186,22 @@ jobs:
           import re
           import shutil
           import sys
+          import time
           import zipfile
           from pathlib import Path
 
+          phase_start = time.monotonic()
           raw_dir = Path(os.environ["RUNNER_TEMP"]) / "gdrive_raw"
           stage_dir = Path(os.environ["RUNNER_TEMP"]) / "gdrive_stage"
           unzip_archives = os.environ.get("UNZIP_ARCHIVES", "true").lower() == "true"
+          debug_listing = os.environ.get("DEBUG_LISTING", "false").lower() == "true"
           clean_subdir = os.environ.get("CLEAN_SUBDIR", "").strip()
           target_root = Path(".") / clean_subdir if clean_subdir else Path(".")
 
           MAX_SINGLE_BYTES = 95 * 1024 * 1024   # 95 MB
           MAX_UNZIP_TOTAL = 500 * 1024 * 1024   # 500 MB zip-bomb ceiling
-          MAX_CONTENT_SCAN_BYTES = 5 * 1024 * 1024  # 5 MB per text file
+          CHUNK_BYTES = 1024 * 1024             # 1 MB chunked secret scan
+          CHUNK_OVERLAP = 1024                  # overlap prevents cross-boundary misses
 
           SENSITIVE_PATTERNS = [
               ".env",
@@ -209,10 +216,18 @@ jobs:
               "*credential*",
           ]
 
-          # 使用带长度特征的正则，避免因说明文档里出现前缀示例（如 ghp_）造成误报
-          SECRET_REGEX = re.compile(
-              r"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16})"
-          )
+          # 高置信度密钥特征正则（避免误伤文档中的 <PAT> 等占位符示例；命中时仅输出规则名，绝不回显原文）
+          SECRET_RULES = [
+              ("GITHUB_TOKEN", re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})")),
+              ("GOOGLE_API_KEY", re.compile(r"\bAIza[0-9A-Za-z_-]{20,}")),
+              ("API_KEY_SK", re.compile(r"\bsk-[A-Za-z0-9_-]{20,}")),
+              ("AWS_ACCESS_KEY", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+              ("PRIVATE_KEY", re.compile(r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----")),
+              ("GCP_SA_JSON", re.compile(r'"type"\s*:\s*"service_account"[\s\S]{0,600}"private_key"\s*:\s*"-----BEGIN')),
+              ("JWT", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
+              ("BEARER_TOKEN", re.compile(r"\bBearer\s+[A-Za-z0-9\-._~+/]{20,}=*")),
+              ("DB_URL_PASSWORD", re.compile(r"\b(?:postgres|postgresql|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss)://[^:\s/]+:[^@\s<>{}]{4,}@")),
+          ]
 
           if stage_dir.exists():
               shutil.rmtree(stage_dir)
@@ -258,7 +273,27 @@ jobs:
                       with zf.open(info, "r") as src, open(target, "wb") as dst:
                           shutil.copyfileobj(src, dst)
 
+          def scan_file_for_secrets(fp: Path):
+              hits = []
+              with open(fp, "rb") as fh:
+                  head = fh.read(8192)
+                  if b"\x00" in head:
+                      return hits
+                  fh.seek(0)
+                  tail = ""
+                  while True:
+                      chunk = fh.read(CHUNK_BYTES)
+                      if not chunk:
+                          break
+                      text = tail + chunk.decode("utf-8", errors="ignore")
+                      for rule_name, rx in SECRET_RULES:
+                          if rule_name not in hits and rx.search(text):
+                              hits.append(rule_name)
+                      tail = text[-CHUNK_OVERLAP:]
+              return hits
+
           # 1. Stage files (extract .zip and skip raw .zip when enabled)
+          unzipped_count = 0
           for src in sorted(raw_dir.rglob("*")):
               if src.is_dir():
                   continue
@@ -266,16 +301,19 @@ jobs:
               if ".git" in rel.parts or ".github" in rel.parts:
                   raise RuntimeError(f"Blocked protected path in Drive outbox: {rel}")
               if unzip_archives and src.suffix.lower() == ".zip":
-                  print(f"[UNZIP] Extracting {rel} (skipping original .zip)")
+                  unzipped_count += 1
+                  if debug_listing:
+                      print(f"[UNZIP] Extracting {rel} (skipping original .zip)")
                   safe_extract_zip(src, stage_dir / rel.parent)
               else:
                   dst = stage_dir / rel
                   dst.parent.mkdir(parents=True, exist_ok=True)
                   shutil.copy2(src, dst)
 
-          # 2. Enforce sensitive filename, >95 MB, secret regex, and Windows case-collision guardrails
+          # 2. Enforce sensitive filename, >95 MB, chunked secret regex, and Windows case-collision guardrails
           violations = []
           staged_files = [p for p in sorted(stage_dir.rglob("*")) if p.is_file()]
+          total_bytes = 0
           seen_lower = {}
 
           existing_lower = {}
@@ -293,7 +331,6 @@ jobs:
               if ".git" in fp.relative_to(stage_dir).parts or ".github" in fp.relative_to(stage_dir).parts:
                   violations.append(f"[PROTECTED_DIR] {rel_str}")
 
-              # Windows 大小写防撞检查（同批内部 + 与仓库现有文件比对）
               if rel_key in seen_lower and seen_lower[rel_key] != rel_str:
                   violations.append(f"[CASE_COLLISION] {rel_str} conflicts with {seen_lower[rel_key]}")
               seen_lower[rel_key] = rel_str
@@ -307,18 +344,12 @@ jobs:
                       break
 
               size = fp.stat().st_size
+              total_bytes += size
               if size > MAX_SINGLE_BYTES:
                   violations.append(f"[SIZE>95MB:{size}B] {rel_str}")
-              elif size <= MAX_CONTENT_SCAN_BYTES:
-                  try:
-                      data = fp.read_bytes()
-                      if b"\x00" not in data:
-                          text = data.decode("utf-8", errors="ignore")
-                          m = SECRET_REGEX.search(text)
-                          if m:
-                              violations.append(f"[SUSPECTED_SECRET] {rel_str} (matched token-like pattern)")
-                  except Exception:
-                      pass
+              else:
+                  for rule_name in scan_file_for_secrets(fp):
+                      violations.append(f"[SUSPECTED_SECRET:{rule_name}] {rel_str}")
 
           if violations:
               print("::error::Sync blocked by security/size/case guardrails:")
@@ -326,7 +357,15 @@ jobs:
                   print(f"  - {v}")
               sys.exit(1)
 
-          print(f"[GUARDRAILS PASS] Staged {len(staged_files)} file(s), 0 violations.")
+          elapsed = time.monotonic() - phase_start
+          print(f"[GUARDRAILS PASS] Staged {len(staged_files)} file(s), {total_bytes} B, unzipped {unzipped_count} archive(s), 0 violations.")
+          print(f"[TIMING] Extract & scan phase took {elapsed:.1f}s")
+
+          env_file = os.environ.get("GITHUB_ENV")
+          if env_file:
+              with open(env_file, "a", encoding="utf-8") as ef:
+                  ef.write(f"STAGED_COUNT={len(staged_files)}\n")
+                  ef.write(f"STAGED_BYTES={total_bytes}\n")
           PYEOF
 
       - name: Copy staged files into target path & push to GitHub
@@ -341,6 +380,7 @@ jobs:
             TARGET_DIR="./${CLEAN_SUBDIR}"
           fi
 
+          PUSH_START="$(date +%s)"
           mkdir -p "${TARGET_DIR}"
 
           # 仅增量覆盖/新增，不加 --delete，避免误删仓库中已有文件
@@ -355,6 +395,8 @@ jobs:
           git add -A -- "${TARGET_DIR}"
 
           if git diff --cached --quiet; then
+            PUSH_END="$(date +%s)"
+            echo "[TIMING] Push phase took $((PUSH_END - PUSH_START))s"
             echo "No changes detected after syncing from Google Drive. Skipping commit and push."
             exit 0
           fi
@@ -370,6 +412,8 @@ jobs:
           git fetch origin "${GITHUB_REF_NAME}" --depth=10
           git rebase "origin/${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
+          PUSH_END="$(date +%s)"
+          echo "[TIMING] Push phase took $((PUSH_END - PUSH_START))s"
 
       - name: Clean up temporary credentials
         if: always()
