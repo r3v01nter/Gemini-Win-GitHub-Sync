@@ -91,6 +91,7 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 >    > “每次你把全部文件存进 Google 云端硬盘的 `GitHub_Outbox/<仓库名>/` 后，请在回复末尾明确提醒我：现在可以打开手机 GitHub App → Actions → `Sync from Google Drive` → 点「运行工作流」完成推送，并提醒我点完确认即可关闭 App。”
 
 1. **手机 GitHub App**：进入对应仓库 → **Actions** → **Sync from Google Drive** → **Run workflow** → 按需修改选项（如取消勾选 `unzip_archives` 可保留 `.zip` 原包）→ 确认运行。
+2. **手机直接改 `.md` 小技巧（2026-12-17 更新）**：Google Drive / Docs 移动端（Android / iOS，个人账号可用）已支持**原生预览与编辑 `.md` / `.markdown` 并保持原格式**（不会转成 Google Docs）。临时微调中转目录 `GitHub_Outbox/<仓库名>/` 里的几句 Markdown 后保存，无需开启 `export_google_docs`，直接去 GitHub App 点「运行工作流」即可原格式推送！
 2. **手机浏览器**：访问 `https://github.com/<你的用户名>/<仓库名>/actions` → 点进 **Sync from Google Drive** → **Run workflow**。
 
 > **小提示**：

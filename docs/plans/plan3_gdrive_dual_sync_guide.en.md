@@ -75,6 +75,7 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 > 2. **Close the app right after confirming**: Once you tap **Run workflow** and confirm, **do not tap Cancel** inside the run—you can close the app immediately; GitHub finishes in ~20–30 seconds even when your PC is off.
 > 3. **Optional pinned reminder for Gemini**:
 >    > "Whenever you finish saving all files into `GitHub_Outbox/<repo-name>/`, end by reminding me to open GitHub Mobile App → Actions → `Sync from Google Drive` → `Run workflow`, and tell me I can close the app right after confirming."
+> 4. **Mobile native Markdown tip (Dec 2026)**: Android/iOS Google Drive & Docs support **native preview and editing of `.md` / `.markdown` files while keeping the original file format** (personal Google accounts supported). You can tweak a Markdown file right inside `GitHub_Outbox/<repo-name>/` on your phone, keep `export_google_docs` off, and tap **Run workflow** to push it cleanly.
 
 ---
 

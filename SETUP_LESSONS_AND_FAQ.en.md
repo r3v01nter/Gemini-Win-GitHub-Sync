@@ -83,6 +83,8 @@ All three plans are **free within official free tiers**, **support Private repos
 5. **Windows shows `G:` as ~249 GB instead of 5 TB**: Google Drive Desktop defaults its cache to `C:`, and Windows displays `min(cloud quota, cache drive size)`. Move the cache to a larger drive (e.g. `X:\GoogleDriveLocalCache`) to restore accurate `5.00 TB` reporting and protect `C:`.
 6. **Timing & cancel button**: Always wait until AI finishes saving **all** files into `GitHub_Outbox/<repo>/` before tapping **Run workflow** on mobile. Once confirmed, close the app right away—**do not tap Cancel**.
 7. **Reusing across repos & `.git` isolation**: Share the parent `GitHub_Outbox` folder once with the Service Account email so new subfolders inherit Viewer access. **Never place `.git` inside `G:` Drive**—use `robocopy` one-way sync into a separate local repo.
+8. **Mobile native `.md` editing (Dec 2026)**: Android/iOS Google Drive & Docs support native preview and editing of `.md` / `.markdown` files without converting them to Google Docs. Edit directly inside `GitHub_Outbox/<repo>/`, leave `export_google_docs` off, and tap **Run workflow** in the GitHub Mobile App.
+9. **Security advisory note (`mcp-server-git` v2.9.0)**: On Dec 18, 2026, MCP reference servers `v2.9.0` fixed a credential-redaction bug in local `mcp-server-git` where `git_remote` could leak `ext::` remote command lines containing tokens (affected versions: Nov 4 – Dec 11, 2026). None of the three plans in this repository use local `mcp-server-git` (they use local `git.exe` + `gh`, GitHub's hosted remote MCP, and GitHub Actions + `rclone`), so they are **not affected**. If you separately installed local `mcp-server-git` elsewhere, upgrade to `2026.12.18` (`v2.9.0`) or newer.
 
 ---
 

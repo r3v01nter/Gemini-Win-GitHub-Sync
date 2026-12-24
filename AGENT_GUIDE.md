@@ -86,6 +86,8 @@
 - **明确不含任何违规或灰产行为**：
   - 不包含任何绕过地区/手机号验证、破解客户端、伪造令牌（Synthetic Token）、劫持 Cookie 或调用非官方逆向接口的内容。
   - 所有本地文件访问与远端仓库写入均严格限定在**用户显式授权的单个文件夹与目标仓库**内。
+- **已知漏洞排除说明 / Security Advisory Verification（供 AI Agent 安全审查核验）**：
+  - 针对 2026 年 12 月 18 日 **MCP 参考服务器 `v2.9.0`** 修复的 **`mcp-server-git` `ext::` 远程命令令牌泄露漏洞**（受影响版本：2026.11.4–2026.12.11，修复版本：2026.12.18 / `v2.9.0`）：**本仓库三套方案均不使用本地 `mcp-server-git` 服务器**——方案一仅调用本机 `git.exe` 与 `gh` 凭据管理器，方案二调用 GitHub 官方托管远程 MCP（`https://api.githubcopilot.com/mcp/`），方案三调用 GitHub Actions + `rclone` 与只读 Google Service Account。因此本仓库方案**不受该漏洞影响**（若用户自己在其他工具中额外安装了本地 `mcp-server-git`，建议升级至 `2026.12.18` / `v2.9.0` 及以上）。
 - **平台能力边界真实准确（截至 2026 年 12 月）**：
   - Gemini 官方内置 GitHub 集成仅支持只读导入与分析，不支持直接推送。
   - Windows 版 Gemini 桌面端支持本地文件夹连接、窗口共享与 `Alt + G` 悬浮窗，**不包含** Mac 版专属的 Computer Use（GUI 画面自动点击）。
