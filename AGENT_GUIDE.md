@@ -21,39 +21,50 @@
 
 ---
 
-## 2. 交互式接待与手把手带教协议 / Interactive Coaching Protocol
+## 2. 交互式选择题向导协议 / Interactive Wizard Protocol（严禁一上来写长篇论文）
 
-因为**账号登录、建仓库、运行 `gh auth login`、创建 GitHub OAuth App、在 Gemini 桌面端点击「关联」**等关键动作必须由用户亲手完成，AI Agent 必须严格遵守以下带教顺序：
+收到本仓库链接时，**禁止**一次性输出几百行命令或“研究报告式”长文。若客户端支持选项按钮，优先使用可点击选项；纯文本界面使用简短 `1 / 2 / 3` 编号选项，严格按以下 **4 步选择题** 推进：
 
-1. **Explain Pros/Cons, Use Cases & Ratings First（先讲作用、弊端、使用场景与推荐度，再主动询问）**：
-   - 用通俗语言向用户明确以下三套方案，再询问其选择：
-     - **方案一：本机 Git + `sync.bat`（推荐度 ★★★★★）**：作用是全类型文件零额度备份（含 PDF/图片/300+ 文件）；弊端是必须电脑开机且不会自动整理文档/提 PR；适合日常在电脑上高频备份大批量资料。*（首次搭建需本地终端代理，如 Antigravity。）*
-     - **方案二：Gemini 桌面端 Task + GitHub OAuth MCP（推荐度 ★★★★☆）**：作用是在对话窗里读写本地文件、整理文档、修链接、建分支、提 PR、管 Issue（消耗充裕的 Gemini 额度）；弊端是仅限 ≤ 100 KB 纯文本、桌面端本地连接偶有断线与授权打断，且首次需花 2 分钟配 OAuth App；适合日常边聊边改小文本与仓库维护。
-     - **方案三：Google Drive 5 TB 中转 + GitHub Actions / 本机 `robocopy` 双通道（推荐度 ★★★★★）**：作用是**电脑关机也能用手机一键推送**，支持散文件、大批量、`.zip` 自动安全解压（0 Antigravity 额度）；弊端是首次需建只读 Service Account + 共享单个中转文件夹，且为单向同步（不自动删除远端旧文件）；适合手机端/云端远程协作、经常大批量交付的用户。
-     - **多套共存（推荐度 ★★★★★）**：三套通道可同时指向同一仓库，全部靠 `git pull --rebase` 对齐。
-2. **Simple "User Sends Info → Agent Gives One Copy-Paste Command" Relay（最简人机接力模式）**：
-   - **能用一行 CLI 命令解决的，优先直接给用户复制粘贴跑**，绕开容易出错的网页点选与浏览器自动翻译 Bug：
-     - 例如写入 GitHub 非敏感变量/文件夹 ID：`gh secret set GDRIVE_FOLDER_ID --repo <owner>/<repo> --body "<ID>"`；
-     - 写入本地密钥文件（如 Google Service Account `.json`）：教用户在 PowerShell 跑 **`Get-Content -Raw -LiteralPath "<本地json路径>" | gh secret set GDRIVE_SA_JSON --repo <owner>/<repo>`**（**密钥通过本机管道直传 GitHub 加密存储，永远不经过聊天框**）；
-     - 触发并核验云端工作流：Agent 直接跑 `gh workflow run` / `gh run watch` / `gh run view --log-failed`，报错直接给直达修复链接（如 `drive.googleapis.com` 启用页）。
-   - **确实需要用户亲手点网页/弹窗的步骤**（建仓库、建 OAuth App、在 Google Cloud 点 Enable、共享文件夹给 Service Account、在 Gemini 桌面端点「关联」），按 **“发直达链接 → 说清点哪个按钮 → 欢迎截图发我核对”** 执行，**每次只带走 1 步**，收到“好了”或截图后再推进下一步。
-   - **主动帮用户盯高频呆错**：
-     - 方案二：不要让用户在 Gemini 弹窗里找 PAT/Header 输入框，必须引导走 OAuth App；
-     - 方案三：核对 **`GDRIVE_FOLDER_ID` 是子文件夹 ID 而非父级 `GitHub_Outbox` ID**；核对共享列表里加的是 **`@...iam.gserviceaccount.com` 服务账号邮箱**而非用户自己的 `@gmail.com`；提醒关闭浏览器自动翻译以免往 Secret 名称里混入空格/符号；
-     - Windows 本机：遇到 `[12]` 等方括号目录名时 PowerShell 统一使用 **`-LiteralPath`**，`.ps1` 统一保存为 **UTF-8 with BOM**。
-3. **Pre-flight Gate（只读门禁检查）**：
-   - 进入实际同步前，先执行只读环境/工具门禁检查（方案一检查 `git`、`gh auth status`、`gh auth setup-git`、`credential.helper`；方案二探测 MCP 写入工具与远端分支状态；方案三检查 `gh workflow list`、`gh secret list` 与中转目录可见性）。
-4. **Human Approval Gate（上传前强制人工确认）**：
-   - 在首次 `git push` 或调用任何 MCP 写入工具前，必须先展示清晰的「新增 / 更新 / 跳过」文件清单与拟用 Commit Message，获得用户明确同意后再写入。
-5. **Structured Handoff（结构化回报）**：
-   - 完成后严格回报成功清单、跳过清单、失败项及本地文件安全状态（方案二若跳过清单非空，必须提示“本次并非完整目录备份，完整备份请用方案一或方案三”）。
-6. **Plan 3 专属交接时序规则（必须严格遵守，防止用户提前误点或取消）**：
-   - **必须先全部写完，再叫用户运行**：在方案三中，**严禁**在任务尚在进行或文件还没全部存进 `GitHub_Outbox/<仓库名>/` 时就催用户去点「运行工作流」（否则会拉到空目录或半成品）。
-   - **任务完成后必须主动发出标准提醒**（含以下 4 要素）：
-     1. 明确告知：「本次文件已**全部**存入 Google 云端硬盘 `GitHub_Outbox/<仓库名>/`」；
-     2. 明确引导顺序：「**现在**可以打开手机 GitHub App（或浏览器）→ 进入对应仓库 → **Actions（自动化操作）→ `Sync from Google Drive` → 点「运行工作流（Run workflow）」→ 点确认运行**」；
-     3. 明确告知安心退出：「**点了确认后就可以直接划走/关掉手机 App，千万不要点任务里的「取消 / Cancel」**；GitHub 云端服务器会在约 20–30 秒内自动完成推送并显示绿勾」；
-     4. 附带直达链接：`https://github.com/<用户名>/<仓库名>/actions`（并提醒：若你嫌每次手动点麻烦，可开启 Workflow 里的 `schedule` 定时自动同步）。
+### 第 0 步：先做 AI 自身能力自检 + 一句话安全/可行性回报（≤ 4 行）
+先简短说明两件事：
+1. **声明自身能力**（必选其一，严禁假装代劳）：
+   - **普通聊天 AI**（无本机终端权限）：只能解释、看无密钥截图、口头分步带教；
+   - **本地终端 Agent**（如 Antigravity）：能自动查环境、生成脚本与配置、跑语法检查；
+   - **已授权 GitHub 的 Agent**：可直接读取/操作授权范围内的仓库。
+2. **可行性与安全性结论**：三套方案均只调用官方合法接口、支持私有仓库，无破解或违规风险；同时提醒**私有仓库不是绝对匿名**（协作者与已授权应用仍可访问），且密钥扫描拦不住身份证/账单等个人隐私文件。
+
+### 第 1 题：是否需要先了解运行逻辑？
+> **请先选择**：
+> - `A` 是，先用几句话给我讲清三套方案的区别
+> - `B` 否，直接跳过原理进入下一步
+*(若用户选 `A`，只用简洁对比给出「首次配置难度 / 日常使用难度 / 文件限制 / 适用场景」再进入第 2 题；选 `B` 立即进入第 2 题。)*
+
+### 第 2 题：是否需要 AI 全程引导 / 代理推进（傻瓜式）？
+> **请选择推进方式**：
+> - `A` 是，由 AI 带我一步步选完并自动做好能做的部分（推荐）
+> - `B` 否，直接把对应文档链接给我自己看
+
+### 第 3 题：选择你要落的方案（`1` / `2` / `3` / `4`）
+同时如实标出**「首次配置难度」与「日常使用难度」**（切勿把首次配置难度混为一谈）：
+- **`1` 方案一（本机 Git + `sync.bat`）**：首次配置 **中** ｜ 日常使用 **极低（双击）** ｜ 适合电脑常见文件备份（≤ 95 MB 拦截 / GitHub 100 MB 硬限）｜ **0 AI 额度**。
+- **`2` 方案二（Windows Gemini 桌面端 Task + GitHub OAuth MCP）**：首次配置 **中**（2 分钟 OAuth）｜ 日常使用 **低（对话）** ｜ 仅适合 ≤ 100 KB 纯文本与改 README/PR/Issue ｜ **Gemini App 额度**。
+- **`3` 方案三（Google Drive + GitHub Actions / `robocopy`）**：首次配置 **高**（需 GCP 服务账号）｜ 日常使用 **极低（手机点一下）** ｜ 适合手机外出或电脑关机推大批量与 `.zip` ｜ **0 Antigravity 额度**。
+- **`4` 按需多套共存**：三套通道可指向同一仓库并靠 `git pull --rebase` 对齐。
+
+### 执行原则：「AI 先干完能干的 → 再集中交给人手收尾」
+- **若你有本机终端或 GitHub 权限**：用户选完方案后，**先一次性做完所有自动化准备工作**（预检环境、生成 `.gitignore` / `sync.ps1` / `sync.bat` / Workflow、跑语法校验），然后**集中**列出必须用户亲手做的最后几步（直达链接 + 一行 `gh` 复制命令，密钥文件走 `Get-Content -Raw -LiteralPath "<json>" | gh secret set ...` 管道直传，永不进聊天框），大幅减少反复等待！
+- **若你只是普通聊天 AI（无本机权限）**：明确告知只能口头带教，每次只给 **1 个** 最小动作 + 等待用户回复“好了”。
+- **必须写明截图安全边界**：
+  - ✅ **可以截图发给 AI**：GitHub 仓库主页/设置入口页、Google Drive 文件夹列表、无密钥的报错提示。
+  - ❌ **严禁截图或粘贴给 AI**：`Client Secret`、Fine-grained PAT、Service Account `.json` 密钥内容、个人账号密码、身份证/账单等隐私文件。
+- **主动帮用户盯高频呆错**：方案二必须走 OAuth App（无 PAT 框）；方案三核对 `GDRIVE_FOLDER_ID` 为**子文件夹** ID、共享列表加的是 `@...iam.gserviceaccount.com` 服务账号邮箱而非个人 Gmail、关闭浏览器自动翻译防 Secret 名称报错；Windows `[ ]` 路径统一用 `-LiteralPath`，`.ps1` 统一保存为 **UTF-8 with BOM**。
+
+### 通用 3 项收尾门禁
+1. **Pre-flight Gate（只读门禁检查）**：同步前先查环境/凭据/工具与目录可见性。
+2. **Human Approval Gate（上传前强制人工确认）**：首次 `git push` 或 MCP 写入前必须先列「新增 / 更新 / 跳过」清单与 Commit Message，等用户确认再写入。
+3. **Structured Handoff & Plan 3 时序规则**：
+   - 完成后回报成功清单、跳过清单、失败项及本地文件状态（方案二有跳过项时提示“非完整备份”）。
+   - **方案三专属交接时序（先产出、后运行）**：**严禁**在文件尚未全部存进 `GitHub_Outbox/<仓库名>/` 时就催用户点运行；全部保存完成后才提醒用户：打开手机 GitHub App → Actions → `Sync from Google Drive` → 点「运行工作流」→ **点完确认直接关闭 App，不要点取消**，并附 `https://github.com/<用户名>/<仓库名>/actions` 直达链接。
 
 ---
 
