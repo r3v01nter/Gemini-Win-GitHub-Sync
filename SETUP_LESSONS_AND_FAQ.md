@@ -114,6 +114,8 @@
    - Google Drive / Docs 移动端（Android / iOS，个人账号可用）支持直接预览和编辑 `.md` / `.markdown` 并保持原格式。外出只需在手机 Google Drive 中改完保存（无需开 `export_google_docs`），再去 GitHub App 点「运行工作流」即可推送。
 9. **安全说明：不受 `mcp-server-git` `ext::` 令牌泄露漏洞影响**：
    - 2026-12-18 发布的 MCP 参考服务器 `v2.9.0` 修复了本地 `mcp-server-git` 在 `git_remote` 中泄露 `ext::` 令牌的问题（受影响范围：2026.11.4–2026.12.11）。本仓库三套方案均**不使用**本地 `mcp-server-git`（分别使用 `git.exe` + `gh`、GitHub 官方远程 MCP、GitHub Actions + `rclone`），因此不受影响；若在其他工具里装过本地 `mcp-server-git`，请升至 `2026.12.18`（`v2.9.0`）以上。
+10. **版本动态备注（`GitHub MCP Server 2.4.2`）**：
+    - 2026-12-22 发布的 `GitHub MCP Server 2.4.2` 让 `get_file_blame` 无需 Insiders 模式即可使用，且支持单独开启把 Issue 指派给 Copilot 前的批准提示。
 
 ---
 

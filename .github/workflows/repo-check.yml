@@ -110,3 +110,126 @@ jobs:
 
           print("Repository self-check passed: 0 broken links, BOM OK, 0 secrets, YAML & Python AST OK.")
           PYEOF
+
+      - name: Test workflow guardrails with synthetic ZIPs and secret cases
+        shell: bash
+        run: |
+          python3 - << 'PYEOF'
+          import os
+          import pathlib
+          import re
+          import shutil
+          import subprocess
+          import sys
+          import tempfile
+          import zipfile
+
+          wf = pathlib.Path(".github/workflows/sync-from-gdrive.yml").read_text(encoding="utf-8")
+          m = re.search(r"python3 - << 'PYEOF'\r?\n(.*?)\r?\n          PYEOF", wf, re.S)
+          if not m:
+              print("::error::Could not extract guardrail Python block from sync-from-gdrive.yml")
+              sys.exit(1)
+
+          raw_lines = m.group(1).splitlines()
+          indent = min(len(l) - len(l.lstrip(" ")) for l in raw_lines if l.strip())
+          guardrail_code = "\n".join(l[indent:] if len(l) >= indent else l for l in raw_lines)
+
+          def run_case(name, setup_fn, expect_ok, expect_marker=None):
+              with tempfile.TemporaryDirectory() as td:
+                  td_path = pathlib.Path(td)
+                  raw_dir = td_path / "gdrive_raw"
+                  raw_dir.mkdir()
+                  target_dir = td_path / "repo"
+                  target_dir.mkdir()
+                  setup_fn(raw_dir, target_dir)
+                  script_path = td_path / "guard.py"
+                  script_path.write_text(guardrail_code, encoding="utf-8")
+                  env = dict(os.environ)
+                  env["RUNNER_TEMP"] = str(td_path)
+                  env["UNZIP_ARCHIVES"] = "true"
+                  env["DEBUG_LISTING"] = "false"
+                  env["CLEAN_SUBDIR"] = ""
+                  env.pop("GITHUB_ENV", None)
+                  proc = subprocess.run(
+                      [sys.executable, str(script_path)],
+                      cwd=str(target_dir),
+                      env=env,
+                      capture_output=True,
+                      text=True,
+                  )
+                  ok = proc.returncode == 0
+                  out = proc.stdout + "\n" + proc.stderr
+                  if ok != expect_ok:
+                      print(f"::error::[FAIL] {name}: expected ok={expect_ok}, got rc={proc.returncode}\n{out}")
+                      sys.exit(1)
+                  if expect_marker and expect_marker not in out:
+                      print(f"::error::[FAIL] {name}: missing marker '{expect_marker}'\n{out}")
+                      sys.exit(1)
+                  print(f"[PASS] {name}")
+
+          # 1. Clean normal batch + doc placeholders must pass with 0 false positives
+          def case_clean(raw, target):
+              (raw / "guide.md").write_text(
+                  "Example header: Authorization: Bearer <PAT>\n"
+                  "DB format: postgres://user:<password>@host/db\n"
+                  "Token prefix mention: ghp_\n",
+                  encoding="utf-8",
+              )
+              with zipfile.ZipFile(raw / "ok.zip", "w") as zf:
+                  zf.writestr("sub/chapter1.md", "# Chapter 1")
+
+          # 2. Path traversal inside ZIP must be blocked
+          def case_traversal(raw, target):
+              with zipfile.ZipFile(raw / "evil.zip", "w") as zf:
+                  zf.writestr("../escape.txt", "boom")
+
+          # 3. Protected .github inside ZIP must be blocked
+          def case_protected(raw, target):
+              with zipfile.ZipFile(raw / "wf.zip", "w") as zf:
+                  zf.writestr(".github/workflows/evil.yml", "name: x")
+
+          # 4. Windows case collision inside ZIP must be blocked
+          def case_collision(raw, target):
+              with zipfile.ZipFile(raw / "dup.zip", "w") as zf:
+                  zf.writestr("Note.md", "a")
+                  zf.writestr("note.md", "b")
+
+          # 5. Sensitive filename inside ZIP must be blocked
+          def case_sensitive_file(raw, target):
+              with zipfile.ZipFile(raw / "env.zip", "w") as zf:
+                  zf.writestr(".env", "FOO=BAR")
+
+          # 6. Real-shaped secrets must be caught WITHOUT echoing secret text
+          fake_priv = "-----BEGIN " + "RSA PRIVATE KEY-----\nMIIB"
+          fake_jwt = "eyJ" + "a" * 16 + ".eyJ" + "b" * 16 + "." + "c" * 16
+          fake_bearer = "Authorization: " + "Bearer " + "x" * 28
+          fake_db = "postgres://" + "admin" + ":" + "s3cr3tPass" + "@db.local/app"
+          def case_secrets(raw, target):
+              (raw / "a.txt").write_text(fake_priv, encoding="utf-8")
+              (raw / "b.txt").write_text(fake_jwt, encoding="utf-8")
+              (raw / "c.txt").write_text(fake_bearer, encoding="utf-8")
+              (raw / "d.txt").write_text(fake_db, encoding="utf-8")
+
+          run_case("clean-and-placeholders", case_clean, True, "Staged 2 file(s)")
+          run_case("zip-path-traversal", case_traversal, False, "path traversal")
+          run_case("zip-protected-github", case_protected, False, "protected directory")
+          run_case("zip-case-collision", case_collision, False, "CASE_COLLISION")
+          run_case("zip-sensitive-env", case_sensitive_file, False, "SENSITIVE_NAME")
+          run_case("secret-content-rules", case_secrets, False, "SUSPECTED_SECRET:JWT")
+
+          # Ensure leaked secret values never appear in scanner output
+          with tempfile.TemporaryDirectory() as td:
+              td_path = pathlib.Path(td)
+              raw_dir = td_path / "gdrive_raw"; raw_dir.mkdir()
+              target_dir = td_path / "repo"; target_dir.mkdir()
+              (raw_dir / "leak.txt").write_text(fake_db + "\n" + fake_jwt, encoding="utf-8")
+              sp = td_path / "guard.py"; sp.write_text(guardrail_code, encoding="utf-8")
+              env = dict(os.environ, RUNNER_TEMP=str(td_path), UNZIP_ARCHIVES="true", DEBUG_LISTING="false", CLEAN_SUBDIR="")
+              env.pop("GITHUB_ENV", None)
+              proc = subprocess.run([sys.executable, str(sp)], cwd=str(target_dir), env=env, capture_output=True, text=True)
+              combined = proc.stdout + proc.stderr
+              if "s3cr3tPass" in combined or fake_jwt in combined:
+                  print("::error::Scanner leaked matched secret plaintext!")
+                  sys.exit(1)
+              print("[PASS] secret-no-echo")
+          PYEOF

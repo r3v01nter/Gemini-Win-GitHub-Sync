@@ -84,6 +84,10 @@ To avoid confusion, **Plan 1** and **Plan 2** are described separately below. Th
 > **Beginner Rating**: ★★★★★ (End-to-end verified; 0 daily AI quota)
 
 - **Guide & Templates**: [`docs/plans/plan3_gdrive_dual_sync_guide.en.md`](./docs/plans/plan3_gdrive_dual_sync_guide.en.md) ([中文](./docs/plans/plan3_gdrive_dual_sync_guide.md)), [`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml), [`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
+- **Key Workflow Parameters** (full table & troubleshooting in Plan 3 guide):
+  - **Inputs**: `target_subdir` (defaults to `inbox/gdrive`; pass `.` or `ROOT` for repo root), `unzip_archives` (`true`), `export_google_docs` (`false`), `commit_message` (optional), `debug_listing` (`false`, hides filenames), `mirror_delete` (`false`, non-root only).
+  - **Variable / Secrets**: `TARGET_SUBDIR`, `GDRIVE_SA_JSON`, `GDRIVE_FOLDER_ID`.
+  - **Default semantics**: **Non-destructive** (no `--delete`); logs & Actions Summary never print filenames or credentials.
 - **What it handles**: Save Gemini outputs (loose files, folders, or `.zip` archives) into `GitHub_Outbox/<repo>/` on Google Drive; then tap **Run workflow** in the GitHub Mobile App / browser to pull via GitHub Actions + `rclone` (safe `.zip` extraction, zip-bomb/secret/case-collision guards) and push natively—even when your PC is off. On Windows, you can also bridge `G:` Drive → a separate local Git repo via `robocopy`.
 - **Daily AI quota**: **0 Antigravity quota** (GitHub Actions is unlimited/free for public repos, 2,000 mins/month free for private repos).
 - **Daily timing rule (crucial)**: **Wait for Gemini to finish saving all files first → Gemini reminds you → open GitHub Mobile App and tap Run workflow → close the app right away** (do not trigger mid-chat or tap Cancel).

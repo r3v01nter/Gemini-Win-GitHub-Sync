@@ -88,6 +88,24 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 
 ---
 
+## Workflow Parameters, Variables & Secrets
+
+| Kind | Name | Default / Required | Description |
+| :--- | :--- | :--- | :--- |
+| **Input** | `target_subdir` | `""` (empty) | Override destination subfolder; falls back to `TARGET_SUBDIR`, then `inbox/gdrive`; **pass `.` or `ROOT` explicitly for repo root** |
+| **Input** | `unzip_archives` | `true` | Safely unzip `.zip` archives and skip raw `.zip` (supports Chinese filenames & blocks traversal/zip bombs) |
+| **Input** | `export_google_docs` | `false` | Export native Google Docs/Sheets/Slides (`docx/xlsx/pptx/pdf`) |
+| **Input** | `commit_message` | `""` (empty) | Custom commit message (defaults to UTC timestamp) |
+| **Input** | `debug_listing` | `false` | Troubleshooting only: print full filenames in Drive outbox (default logs count & total size only) |
+| **Input** | `mirror_delete` | `false` | **Danger**: default never deletes; only allowed on non-root targets when explicitly enabled (logs delete count first) |
+| **Variable** | `TARGET_SUBDIR` | Optional | Default repo subfolder (e.g. `inbox/gemini/pending`); falls back to `inbox/gdrive` |
+| **Secret** | `GDRIVE_SA_JSON` | Required | Read-only Google Cloud Service Account JSON key |
+| **Secret** | `GDRIVE_FOLDER_ID` | Required | Target Google Drive subfolder ID (33 chars) |
+
+> **Non-destructive default**: `mirror_delete` defaults to `false`; logs and Actions Summary never print full filenames or credentials.
+
+---
+
 ## Troubleshooting
 
 - **`Error 403: Google Drive API has not been used...`**: Open the `activationUrl` in the error log, click **Enable**, wait 10–30 seconds, and re-run.

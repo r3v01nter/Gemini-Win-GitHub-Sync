@@ -109,6 +109,24 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 
 ---
 
+## 工作流参数、变量与 Secrets 总表
+
+| 类别 | 名称 | 默认值 / 必填 | 说明 |
+| :--- | :--- | :--- | :--- |
+| **Input** | `target_subdir` | `""`（空） | 覆盖本次落盘子目录；均为空时默认 `inbox/gdrive`；**仅显式填 `.` 或 `ROOT` 才允许根目录** |
+| **Input** | `unzip_archives` | `true` | 自动安全解压 `.zip` 并跳过原压缩包（支持中文文件名、防路径穿越/炸弹） |
+| **Input** | `export_google_docs` | `false` | 是否导出原生 Google 文档/表格/幻灯片（`docx/xlsx/pptx/pdf`） |
+| **Input** | `commit_message` | `""`（空） | 自定义 Commit 说明；留空则生成带 UTC 时间戳的默认信息 |
+| **Input** | `debug_listing` | `false` | 仅排障用：是否打印中转目录完整文件名（默认只打印数量与总大小，保护公开仓库隐私） |
+| **Input** | `mirror_delete` | `false` | **【高危】** 默认不带 `--delete` 防误删；仅在非根目录且显式开启时镜像删除多余文件（并先输出待删数量） |
+| **Variable** | `TARGET_SUBDIR` | 可选 | 仓库级默认落盘子目录（如 `inbox/gemini/待交付`）；未设则兜底 `inbox/gdrive` |
+| **Secret** | `GDRIVE_SA_JSON` | 必填 | 只读 Google Cloud Service Account 密钥 JSON 全文 |
+| **Secret** | `GDRIVE_FOLDER_ID` | 必填 | Google Drive 目标子文件夹 ID（33 位字符） |
+
+> **默认非破坏性语义**：默认 `mirror_delete = false`（仅新增/覆盖，不删除远端已有文件）；日志与 Summary 默认不输出文件名清单与任何凭据。
+
+---
+
 ## 常见问题排查
 
 - **Workflow 提示 `Error 403: Google Drive API has not been used in project ... or it is disabled`**：下载密钥的那个 Google Cloud 项目尚未启用 `Google Drive API`；直接点开报错日志里给出的 `activationUrl`，点击 **启用（Enable）**，等 10–30 秒重跑即可。

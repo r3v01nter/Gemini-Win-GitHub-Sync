@@ -28,6 +28,11 @@ on:
         required: false
         default: ""
         type: string
+      mirror_delete:
+        description: "【高危】默认 false 不删除；仅当目标为非根目录时允许开启 --delete 镜像删除远端多余文件"
+        required: false
+        default: false
+        type: boolean
   # 按需开启定时同步（默认关闭；取消下方两行注释即可每小时整点检查一次）
   # schedule:
   #   - cron: "0 * * * *"
@@ -52,6 +57,7 @@ jobs:
       RAW_UNZIP_ARCHIVES: ${{ inputs.unzip_archives }}
       RAW_EXPORT_GOOGLE_DOCS: ${{ inputs.export_google_docs }}
       RAW_DEBUG_LISTING: ${{ inputs.debug_listing }}
+      RAW_MIRROR_DELETE: ${{ inputs.mirror_delete }}
       CUSTOM_COMMIT_MSG: ${{ inputs.commit_message }}
 
     steps:
@@ -75,6 +81,7 @@ jobs:
           echo "UNZIP_ARCHIVES=${RAW_UNZIP_ARCHIVES:-true}" >> "${GITHUB_ENV}"
           echo "EXPORT_GOOGLE_DOCS=${RAW_EXPORT_GOOGLE_DOCS:-false}" >> "${GITHUB_ENV}"
           echo "DEBUG_LISTING=${RAW_DEBUG_LISTING:-false}" >> "${GITHUB_ENV}"
+          echo "MIRROR_DELETE=${RAW_MIRROR_DELETE:-false}" >> "${GITHUB_ENV}"
 
           # 目标目录兜底：input > repo var TARGET_SUBDIR > 默认 inbox/gdrive
           # 仅显式传入 "." 或 "ROOT" 时才允许同步到仓库根目录
@@ -82,6 +89,10 @@ jobs:
           RAW_SUBDIR="${INPUT_TARGET_SUBDIR:-${VAR_TARGET_SUBDIR:-${DEFAULT_SUBDIR}}}"
           TRIMMED_SUBDIR="$(printf '%s' "${RAW_SUBDIR}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
           if [ "${TRIMMED_SUBDIR}" = "." ] || [ "${TRIMMED_SUBDIR}" = "ROOT" ] || [ "${TRIMMED_SUBDIR}" = "root" ]; then
+            if [ "${RAW_MIRROR_DELETE:-false}" = "true" ]; then
+              echo "::error::mirror_delete=true is strictly forbidden when target directory is repository root."
+              exit 1
+            fi
             echo "IS_ROOT_TARGET=true" >> "${GITHUB_ENV}"
             echo "CLEAN_SUBDIR=" >> "${GITHUB_ENV}"
             echo "[INFO] Target directory explicitly set to repository root."
@@ -383,8 +394,19 @@ jobs:
           PUSH_START="$(date +%s)"
           mkdir -p "${TARGET_DIR}"
 
-          # 仅增量覆盖/新增，不加 --delete，避免误删仓库中已有文件
-          rsync -a --exclude='.git' --exclude='.github' "${STAGE_DIR}/" "${TARGET_DIR}/"
+          DELETE_COUNT=0
+          if [ "${MIRROR_DELETE}" = "true" ]; then
+            if [ "${IS_ROOT_TARGET}" = "true" ]; then
+              echo "::error::mirror_delete=true is forbidden for repository root."
+              exit 1
+            fi
+            DELETE_COUNT="$(rsync -an --delete --itemize-changes --exclude='.git' --exclude='.github' "${STAGE_DIR}/" "${TARGET_DIR}/" | grep -c '^\*deleting' || true)"
+            echo "[INFO] mirror_delete=true — files to delete in target subdir: ${DELETE_COUNT}"
+            rsync -a --delete --exclude='.git' --exclude='.github' "${STAGE_DIR}/" "${TARGET_DIR}/"
+          else
+            # 默认仅增量覆盖/新增，不加 --delete，避免误删仓库中已有文件
+            rsync -a --exclude='.git' --exclude='.github' "${STAGE_DIR}/" "${TARGET_DIR}/"
+          fi
 
           git config core.autocrlf false
           git config core.quotepath false
@@ -394,26 +416,45 @@ jobs:
           # 限定 git add 范围到目标目录，避免将目标目录之外的意外改动带入提交
           git add -A -- "${TARGET_DIR}"
 
+          COMMIT_SHA_OUT="No changes"
           if git diff --cached --quiet; then
             PUSH_END="$(date +%s)"
             echo "[TIMING] Push phase took $((PUSH_END - PUSH_START))s"
             echo "No changes detected after syncing from Google Drive. Skipping commit and push."
-            exit 0
-          fi
-
-          if [ -n "${CUSTOM_COMMIT_MSG:-}" ]; then
-            COMMIT_MSG="${CUSTOM_COMMIT_MSG}"
           else
-            UTC_TS="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
-            COMMIT_MSG="chore(sync): sync deliverables from Google Drive (${UTC_TS})"
+            if [ -n "${CUSTOM_COMMIT_MSG:-}" ]; then
+              COMMIT_MSG="${CUSTOM_COMMIT_MSG}"
+            else
+              UTC_TS="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+              COMMIT_MSG="chore(sync): sync deliverables from Google Drive (${UTC_TS})"
+            fi
+
+            git commit -m "${COMMIT_MSG}"
+            git fetch origin "${GITHUB_REF_NAME}" --depth=10
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+            COMMIT_SHA_OUT="$(git rev-parse --short HEAD)"
+            PUSH_END="$(date +%s)"
+            echo "[TIMING] Push phase took $((PUSH_END - PUSH_START))s"
           fi
 
-          git commit -m "${COMMIT_MSG}"
-          git fetch origin "${GITHUB_REF_NAME}" --depth=10
-          git rebase "origin/${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-          PUSH_END="$(date +%s)"
-          echo "[TIMING] Push phase took $((PUSH_END - PUSH_START))s"
+          # 输出 Actions Summary（仅摘要指标，绝不包含文件名清单或凭据）
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            DISPLAY_TARGET="${CLEAN_SUBDIR:-. (repository root)}"
+            {
+              echo "### Google Drive Sync Summary"
+              echo ""
+              echo "| Metric | Value |"
+              echo "| :--- | :--- |"
+              echo "| Target directory | \`${DISPLAY_TARGET}\` |"
+              echo "| Staged files | ${STAGED_COUNT:-0} |"
+              echo "| Total size (bytes) | ${STAGED_BYTES:-0} |"
+              echo "| Unzip archives | \`${UNZIP_ARCHIVES}\` |"
+              echo "| Export Google Docs | \`${EXPORT_GOOGLE_DOCS}\` |"
+              echo "| Mirror delete | \`${MIRROR_DELETE}\` (deleted: ${DELETE_COUNT}) |"
+              echo "| Commit | \`${COMMIT_SHA_OUT}\` |"
+            } >> "${GITHUB_STEP_SUMMARY}"
+          fi
 
       - name: Clean up temporary credentials
         if: always()
