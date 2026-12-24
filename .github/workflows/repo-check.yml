@@ -262,7 +262,7 @@ jobs:
               (raw / "u16.txt").write_bytes(("token=" + fake_gh).encode("utf-16-le"))
 
           def case_cross_chunk_secret(raw, target):
-              padding = "p" * (1024 * 1024 - 8)
+              padding = "p" * (1024 * 1024 - 9) + " "
               (raw / "chunk.txt").write_text(padding + fake_gh, encoding="utf-8")
 
           run_case("clean-and-placeholders", case_clean, True, "Staged 2 file(s)")
