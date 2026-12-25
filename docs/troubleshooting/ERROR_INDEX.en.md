@@ -1,4 +1,4 @@
-# Error Lookup Index (Token-Saving AI Material Library · 46 Cases)
+# Error Lookup Index (Token-Saving AI Material Library · 47 Cases)
 
 [Back to English Overview](../../README.en.md) | [中文版](./ERROR_INDEX.md) | [Full Lessons & FAQ](../../SETUP_LESSONS_AND_FAQ.en.md) | [🤖 AI Agent Guide](../../AGENT_GUIDE.md)
 
@@ -8,7 +8,7 @@
 >    - [01 · PowerShell 5.1 & Local Git (16 cases)](./cases/powershell_and_git_windows.md)
 >    - [02 · Gemini Desktop Task + GitHub OAuth MCP (6 cases)](./cases/gemini_mcp_oauth.md)
 >    - [03 · Google Drive & GitHub Actions (15 cases)](./cases/gdrive_and_github_actions.md)
->    - [04 · Security Guardrails, CI & Tooling (9 cases)](./cases/security_guardrails_and_ci.md)
+>    - [04 · Security Guardrails, CI & Tooling (10 cases)](./cases/security_guardrails_and_ci.md)
 > 3. All entries are redacted generic templates—**never commit real secrets, private keys, or personal emails.**
 
 ---
@@ -84,6 +84,7 @@
 | `E-CI-03` | `[BROKEN_LINK]` / `[MISSING_BOM]` / `[PYEOF_PARSE]` | Fix relative depth/case, re-save UTF-8 BOM, skip `repo-check.yml` self-scan |
 | `E-CI-04` | `ModuleNotFoundError: No module named 'yaml'` | Install `pip install pyyaml` locally or trust `Repository Self-Check` CI |
 | `E-CI-05` | SVG text clipped / `gh api` base64 diff misaligned | Render via headless browser & add height; strip `\s` before base64 decode |
+| `E-CI-06` | `windows-latest` inline `shell: powershell` breaks on Chinese literals | Runner temp `.ps1` has no UTF-8 BOM; build Chinese strings via `[regex]::Unescape('\u...')` |
 
 ---
 

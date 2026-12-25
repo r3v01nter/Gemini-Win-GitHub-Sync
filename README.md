@@ -51,7 +51,7 @@
 ### 方案一：本机 Git + 一键脚本（`sync.bat` / `sync.ps1`）
 
 > **定位**：纯粹的**本机文件增量同步工具**，日常运行完全不经过 AI 对话。  
-> **新手推荐度**：★★★★★（最稳、几乎不挑环境、日常 0 AI 额度）
+> **新手推荐度**：首次配置 **中** ｜ 日常使用 **极低**（最稳、几乎不挑环境、日常 0 AI 额度）
 
 - **对应文档**：[`docs/plans/plan1_local_git_agent_sync_2.md`](./docs/plans/plan1_local_git_agent_sync_2.md)
 - **能做什么**：同步本地文件夹里的**常见文件类型**（代码、Markdown、PDF、Word、图片、压缩包，以及 **300+ 文件**等大批量内容；受 GitHub 100 MB 硬限及脚本 95 MB 拦截约束）。支持通过 `git sparse-checkout` 只同步仓库下的某个子目录。
@@ -83,7 +83,7 @@
 ### 方案三：Google Drive 中转 + GitHub Actions / 本机双通道同步（手机/云端增强）
 
 > **定位**：**电脑关机也能用手机一键推送**的云端中转通道，彻底绕开 Gemini 桌面端本地断线与 GitHub MCP 单批 100 文件/小文件限制。  
-> **新手推荐度**：★★★★★（已端到端实测跑通，日常 0 AI 额度）
+> **新手推荐度**：首次配置 **高** ｜ 日常使用 **极低**（已端到端实测跑通，日常 0 AI 额度）
 
 - **对应文档与模板**：[`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md)、[`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml)、[`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **工作流关键参数速查**（完整说明与排障见方案三文档）：
@@ -135,7 +135,7 @@ Gemini-Win-GitHub-Sync/
 │   ├── assets/                         # 脱敏 SVG 示意图（无真实邮箱/密钥）
 │   │   ├── plan1_git_gh_sync_flow.svg
 │   │   └── plan3_gdrive_share_diagram.svg
-│   ├── troubleshooting/                # AI 省 Token 报错素材库（总索引 + 4 类独立案例库，共 46 条）
+│   ├── troubleshooting/                # AI 省 Token 报错素材库（总索引 + 4 类独立案例库，共 47 条）
 │   │   ├── ERROR_INDEX.md / .en.md
 │   │   └── cases/                      # 按类拆分的独立案例卡（PS/Git、MCP、GDrive/Actions、安全/CI）
 │   ├── plans/                          # 三套正式方案主文档（均含 .md 与 .en.md）
@@ -156,7 +156,7 @@ Gemini-Win-GitHub-Sync/
 
 | 文件路径 | 用途说明 | 谁需要读 / 何时读取 |
 | :--- | :--- | :--- |
-| [./README.md](./README.md) | 中文总览：仓库作用、作者初衷、推荐度速选、三方案独立边界与文件地图 | 人类必看；Agent 入口必读 |
+| [./README.md](./README.md) | 中文总览：仓库作用、设计目标、速选指南、三方案独立边界与文件地图 | 人类必看；Agent 入口必读 |
 | [./README.en.md](./README.en.md) | 英文总览（与中文版内容一一对应） | 英文用户阅读 |
 | [./STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md) | **中文胎教级分步操作手册**：逐软件、逐按钮讲清人机分工（人类手动做哪步、Agent 做哪步） | **新手首选**；Agent 带教必读 |
 | [./STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md) | **英文胎教级分步操作手册**（与中文版 1:1 对应） | 英文新手；英文带教必读 |
@@ -177,7 +177,7 @@ Gemini-Win-GitHub-Sync/
 | [./docs/troubleshooting/cases/powershell_and_git_windows.md](./docs/troubleshooting/cases/powershell_and_git_windows.md) | **案例卡 01**：PowerShell 5.1 与本地 Git（16 条） | 总索引 `E-PS-*`/`E-GIT-*` 按需跳转 |
 | [./docs/troubleshooting/cases/gemini_mcp_oauth.md](./docs/troubleshooting/cases/gemini_mcp_oauth.md) | **案例卡 02**：Gemini 桌面端 Task + GitHub OAuth MCP（6 条） | 总索引 `E-MCP-*` 按需跳转 |
 | [./docs/troubleshooting/cases/gdrive_and_github_actions.md](./docs/troubleshooting/cases/gdrive_and_github_actions.md) | **案例卡 03**：Google Drive 与 GitHub Actions（15 条） | 总索引 `E-GD-*`/`E-GA-*` 按需跳转 |
-| [./docs/troubleshooting/cases/security_guardrails_and_ci.md](./docs/troubleshooting/cases/security_guardrails_and_ci.md) | **案例卡 04**：安全护栏、CI 自检与工具链（9 条） | 总索引 `E-SEC-*`/`E-CI-*` 按需跳转 |
+| [./docs/troubleshooting/cases/security_guardrails_and_ci.md](./docs/troubleshooting/cases/security_guardrails_and_ci.md) | **案例卡 04**：安全护栏、CI 自检与工具链（10 条） | 总索引 `E-SEC-*`/`E-CI-*` 按需跳转 |
 | [./docs/archive/plan1_local_git_agent_sync_1.md](./docs/archive/plan1_local_git_agent_sync_1.md) | *(历史旧版归档)* 方案一早期草稿，已被 `_2.md` 取代 | **默认跳过**，请勿作为执行入口 |
 
 ---

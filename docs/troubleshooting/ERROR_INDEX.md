@@ -1,4 +1,4 @@
-# 报错速查素材库总索引（AI 省 Token 专用 · 全量 46 条）
+# 报错速查素材库总索引（AI 省 Token 专用 · 全量 47 条）
 
 [返回中文总览](../../README.md) | [English Version](./ERROR_INDEX.en.md) | [详细实战避坑](../../SETUP_LESSONS_AND_FAQ.md) | [🤖 AI Agent 导读](../../AGENT_GUIDE.md)
 
@@ -8,7 +8,7 @@
 >    - [01 · PowerShell 5.1 与本地 Git（16 条）](./cases/powershell_and_git_windows.md)
 >    - [02 · Gemini 桌面端 Task + GitHub OAuth MCP（6 条）](./cases/gemini_mcp_oauth.md)
 >    - [03 · Google Drive 与 GitHub Actions（15 条）](./cases/gdrive_and_github_actions.md)
->    - [04 · 安全护栏、CI 自检与工具链（9 条）](./cases/security_guardrails_and_ci.md)
+>    - [04 · 安全护栏、CI 自检与工具链（10 条）](./cases/security_guardrails_and_ci.md)
 > 3. 所有案例均为脱敏通用模板，**严禁写入真实密钥、私钥、个人邮箱或私有仓库路径**。
 
 ---
@@ -84,6 +84,7 @@
 | `E-CI-03` | `[BROKEN_LINK]` / `[MISSING_BOM]` / `[PYEOF_PARSE]` | 修正相对层级与大小写、重存 UTF-8 BOM、跳过 `repo-check.yml` 自扫描 |
 | `E-CI-04` | `ModuleNotFoundError: No module named 'yaml'` | 本机 `pip install pyyaml` 或以 GitHub CI 自检结果为准 |
 | `E-CI-05` | SVG 文字被边框裁切 / `gh api` base64 换行错位 | 无头浏览器截图实检留足框高；解码前 `-replace '\s', ''` |
+| `E-CI-06` | `windows-latest` 的 `shell: powershell` 内联中文引号解析报错 | Actions 临时 `.ps1` 无 UTF-8 BOM；改用 `[regex]::Unescape('\u...')` 纯 ASCII 构造中文路径 |
 
 ---
 

@@ -56,3 +56,9 @@
 
 - **SVG 裁切**：中文字体与等宽字母下行部（`g`/`p`）在不同系统行高略大 → 用 Edge/Chrome 无头截图渲染成 PNG 实看，留足框高与上下边距（例如 `50px → 68px`）。
 - **Base64 比对错位**：`gh api .../contents/...` 返回的 `content` 带换行符 → 解码前先执行 `-replace '\s', ''` 再 `FromBase64String`。
+
+## E-CI-06：GitHub Actions `windows-latest` 的 `shell: powershell` 内联中文乱码报语法错
+
+- **真实报错**：`The string is missing the terminator: "`（英文 Windows Runner 上指向含中文字面量的行）
+- **根因**：GitHub Actions 生成的临时 `.ps1` 脚本（`D:\a\_temp\*.ps1`）不带 UTF-8 BOM，英文系统 PowerShell 5.1 按 CP1252 解析导致中文损坏吞掉引号。
+- **修复**：内联 YAML 测试脚本保持纯 ASCII，用 `[regex]::Unescape('\u65b0\u76ee\u5f55')` 等转义构造中文测试路径（仓库里真正提交的 `.ps1` 文件保持 UTF-8 with BOM 即可正常执行）。

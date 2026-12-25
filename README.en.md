@@ -51,7 +51,7 @@ To avoid confusion, **Plan 1**, **Plan 2**, and **Plan 3** are described separat
 ### Plan 1: Local Git + One-Click Script (`sync.bat` / `sync.ps1`)
 
 > **Role**: A pure **local incremental sync tool** — daily runs never go through an AI chat.  
-> **Beginner Rating**: ★★★★★ (Most reliable, environment-friendly, 0 daily AI quota)
+> **Beginner Difficulty**: Setup **Medium** ｜ Daily **Very Low** (Most reliable, environment-friendly, 0 daily AI quota)
 
 - **Document**: [`docs/plans/plan1_local_git_agent_sync_2.en.md`](./docs/plans/plan1_local_git_agent_sync_2.en.md) ([中文](./docs/plans/plan1_local_git_agent_sync_2.md))
 - **What it handles**: **Common file types** in your local folder (code, Markdown, PDFs, Word docs, images, zip archives, and **300+ file** batches; bounded by GitHub's 100 MB hard limit and the script's 95 MB guard). Also supports syncing only a single repo subfolder via `git sparse-checkout`.
@@ -83,7 +83,7 @@ To avoid confusion, **Plan 1**, **Plan 2**, and **Plan 3** are described separat
 ### Plan 3: Google Drive Staging + GitHub Actions / Local Bridge Dual-Sync
 
 > **Role**: A **PC-optional, mobile-friendly cloud relay** that bypasses both Gemini Desktop local disconnects and GitHub MCP's 100-file / small-file limits.  
-> **Beginner Rating**: ★★★★★ (End-to-end verified; 0 daily AI quota)
+> **Beginner Difficulty**: Setup **High** ｜ Daily **Very Low** (End-to-end verified; 0 daily AI quota)
 
 - **Guide & Templates**: [`docs/plans/plan3_gdrive_dual_sync_guide.en.md`](./docs/plans/plan3_gdrive_dual_sync_guide.en.md) ([中文](./docs/plans/plan3_gdrive_dual_sync_guide.md)), [`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml), [`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **Key Workflow Parameters** (full table & troubleshooting in Plan 3 guide):
@@ -135,7 +135,7 @@ Gemini-Win-GitHub-Sync/
 │   ├── assets/                         # Redacted SVG diagrams (no real emails/secrets)
 │   │   ├── plan1_git_gh_sync_flow.svg
 │   │   └── plan3_gdrive_share_diagram.svg
-│   ├── troubleshooting/                # Token-saving error library (index + 4 case files, 46 cases)
+│   ├── troubleshooting/                # Token-saving error library (index + 4 case files, 47 cases)
 │   │   ├── ERROR_INDEX.md / .en.md
 │   │   └── cases/                      # Standalone case cards (PS/Git, MCP, GDrive/Actions, Security/CI)
 │   ├── plans/                          # Primary guides for Plans 1, 2 & 3 (.md + .en.md)
@@ -177,7 +177,7 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 | [./docs/troubleshooting/cases/powershell_and_git_windows.md](./docs/troubleshooting/cases/powershell_and_git_windows.md) | **Case Card 01**: PowerShell 5.1 & local Git (16 cases, ZH) | Jump from `E-PS-*`/`E-GIT-*` |
 | [./docs/troubleshooting/cases/gemini_mcp_oauth.md](./docs/troubleshooting/cases/gemini_mcp_oauth.md) | **Case Card 02**: Gemini Desktop Task + GitHub OAuth MCP (6 cases, ZH) | Jump from `E-MCP-*` |
 | [./docs/troubleshooting/cases/gdrive_and_github_actions.md](./docs/troubleshooting/cases/gdrive_and_github_actions.md) | **Case Card 03**: Google Drive & GitHub Actions (15 cases, ZH) | Jump from `E-GD-*`/`E-GA-*` |
-| [./docs/troubleshooting/cases/security_guardrails_and_ci.md](./docs/troubleshooting/cases/security_guardrails_and_ci.md) | **Case Card 04**: Security guardrails, CI & tooling (9 cases, ZH) | Jump from `E-SEC-*`/`E-CI-*` |
+| [./docs/troubleshooting/cases/security_guardrails_and_ci.md](./docs/troubleshooting/cases/security_guardrails_and_ci.md) | **Case Card 04**: Security guardrails, CI & tooling (10 cases, ZH) | Jump from `E-SEC-*`/`E-CI-*` |
 | [./docs/archive/plan1_local_git_agent_sync_1.md](./docs/archive/plan1_local_git_agent_sync_1.md) | *(Legacy Archive)* Earlier Plan 1 draft superseded by `_2.md` | **Skip by default**; do not use as entry point |
 
 ---
