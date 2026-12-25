@@ -17,7 +17,7 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 ```
 
 > **铁律**：**严禁将 `.git` 目录直接放进 `G:` 盘**（Google Drive 文件流会导致 `.git/index` 锁死或对象损坏）。本机同步必须通过 `robocopy` 单向拷贝到独立本地磁盘仓库。
-> **非破坏性原则**：两条通道默认都不启用 `--delete` / `/MIR` / `/PURGE`，不会误删仓库已有文件，也不会自动清空你的 Google Drive 5 TB 备份。
+> **非破坏性原则**：两条通道默认都不启用 `--delete` / `/MIR` / `/PURGE`，不会误删仓库已有文件，也不会自动清空你的 Google Drive 云端备份。
 
 ---
 
@@ -58,7 +58,7 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 3. 权限务必选择 **查看者（Viewer）**（只读，最小权限）。
 4. 取消勾选「通知用户」，点击 **共享**。
 
-此时该服务账号**只能读取这一个文件夹**，完全看不到你 5 TB 云盘里的其他任何文件。
+此时该服务账号**只能读取这一个文件夹**，完全看不到你云端硬盘里的其他任何文件。
 
 ---
 
@@ -78,7 +78,7 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
    - `TARGET_SUBDIR`：若希望默认落盘到仓库指定子目录（例如 `inbox/gemini/待交付`），填在这里；落盘到根目录则留空。
 5. 配好后，建议将本机下载目录里的 `.json` 密钥文件移入加密保险箱或删除。
 
-> **费用参考**：公开仓库 GitHub Actions **免费无限额度**；私有仓库每月免费 **2,000 分钟**（普通文档同步一次约 20–40 秒，足够日常使用）。
+> **费用参考**：公开仓库标准运行器**免费不计额**；私有仓库按 GitHub 月度金额池计费（截至 2026 年底 Free 为 \$12/月、Pro 为 \$18/月，标准 2 核 Linux \$0.006/分钟折合约 2,000 / 3,000 分钟；Windows/macOS 费率更高）。
 
 ---
 
@@ -119,7 +119,8 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 | **Input** | `export_google_docs` | `false` | 是否导出原生 Google 文档/表格/幻灯片（`docx/xlsx/pptx/pdf`） |
 | **Input** | `commit_message` | `""`（空） | 自定义 Commit 说明；留空则生成带 UTC 时间戳的默认信息 |
 | **Input** | `debug_listing` | `false` | 仅排障用：是否打印中转目录完整文件名（默认只打印数量与总大小，保护公开仓库隐私） |
-| **Input** | `mirror_delete` | `false` | **【高危】** 默认不带 `--delete` 防误删；仅在非根目录、未设 `max_age` 且 `STAGED_COUNT > 0` 时允许镜像删除多余文件（并先输出待删数量） |
+| **Input** | `mirror_delete` | `false` | **【高危】** 默认不带 `--delete` 防误删；仅在非根目录、未设 `max_age`、`STAGED_COUNT > 0` 且 `confirm_mirror_delete=DELETE` 时允许删除（`debug_listing=true` 时列出待删清单） |
+| **Input** | `confirm_mirror_delete` | `""`（空） | 仅 `mirror_delete=true` 时必填：手动输入 `DELETE` 确认允许镜像删除 |
 | **Input** | `max_age` | `""`（空） | 可选：仅拉取最近一段时间修改的文件（如 `24h`、`7d`、`30m`），用于给文件越攒越多的中转目录提速；**不可与 `mirror_delete` 同时开启** |
 | **Variable** | `TARGET_SUBDIR` | 可选 | 仓库级默认落盘子目录（如 `inbox/gemini/待交付`）；未设则兜底 `inbox/gdrive` |
 | **Secret** | `GDRIVE_SA_JSON` | 必填 | 只读 Google Cloud Service Account 密钥 JSON 全文 |

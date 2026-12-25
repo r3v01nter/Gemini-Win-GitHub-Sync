@@ -66,13 +66,13 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
 1. Open your synced local folder.
 2. Double-click **`sync.bat`**.
 3. Type a short commit note (or just press Enter for a timestamp).
-4. Wait for the green completion message, then press any key to close.
+4. Wait for the green completion message, then press any key to close. (If any tracked files were deleted locally, the script prints the list first and asks you to type **`Y`** before syncing deletions to GitHub.)
 
 ---
 
 ## Plan 2: Windows Gemini Desktop Task + GitHub Official Remote MCP (6 Easy Steps)
 
-> **Important**: Web and mobile Gemini **cannot** mount local folders, and the built-in GitHub integration is **read-only**. You must use **Windows Gemini Desktop**.
+> **Important (Experimental · version & region dependent)**: Web and mobile Gemini **cannot** mount local folders, and the built-in GitHub integration is **read-only**. This flow worked on a personal Windows 10/11 setup, though Google's official custom MCP Help page currently lists Web/Mobile—fall back to **Plan 1** or **Plan 3** if unavailable on your client.
 
 ### Step 1: Open Custom Apps Settings in **Windows Gemini Desktop**
 - **Who does it**: **You (manual)**

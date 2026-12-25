@@ -80,6 +80,7 @@ If the user sends this document without filling in the required parameters (loca
    - Use `git -c core.quotepath=false status --porcelain -uall` (with `.TrimEnd()`) and `git -c core.quotepath=false ls-files` so Chinese filenames and new untracked subfolders are never skipped.
    - Exit cleanly when there are no changes.
    - Enforce all guardrails before `git add -A`: Windows case-collision check, sensitive filename block, chunked 9-rule secret content scan (incl. `gh[pousr]_`/`github_pat_`, private keys, GCP SA JSON, JWT, Bearer, DB URL password, UTF-16 support, **no plaintext echo**), and > 95 MB block.
+   - **Deletion confirmation gate**: When tracked files are deleted locally (`$xy -match 'D'`), list all deleted paths and require typing `Y` before proceeding (default abort) so accidental local deletes do not silently wipe remote files.
    - Prompt for optional commit message (default `sync: yyyy-MM-dd HH:mm:ss`).
    - Check `git ls-remote --heads origin <branch>` first: if remote branch exists, run `git pull --rebase --autostash origin <branch>` (print `git rebase --continue` / `--abort` on conflict); if empty remote, skip pull.
    - Commit and push with `git push -u origin <branch>` without `--force`, checking `$LASTEXITCODE` at every step.

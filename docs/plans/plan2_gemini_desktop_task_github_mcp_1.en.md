@@ -4,6 +4,8 @@
 
 This plan is for users who want to converse in **Windows Gemini Desktop (Task mode)** to read an authorized local folder, polish plain-text documents, and push/manage a **GitHub repository** (Private or Public) using **Gemini App quota** (**0 Antigravity quota**).
 
+> **Status & Official Boundary (Experimental · Dec 2026)**: Verified on a personal Windows 10/11 setup (46 GitHub MCP tools via OAuth App). However, Google's official custom MCP Help article (`https://support.google.com/gemini/answer/17209137`) primarily documents Web/Mobile rather than guaranteeing Windows Desktop parity across all regions and versions (Tasks + local folders require personal 18+ accounts outside EEA/UK/Switzerland/Nigeria and exclude Workspace). Fall back to **Plan 1** or **Plan 3** if your client lacks this entry.
+
 > **Best Fit**: Plain text/Markdown/code files **≤ 100 KB**, small batches, link fixing, branching, PRs, and Issues. For PDFs, Office files, images, `.zip` archives, or 300+ file batches, use **Plan 1 (`sync.bat`)** or **Plan 3 (Google Drive + GitHub Actions)**.
 
 ---

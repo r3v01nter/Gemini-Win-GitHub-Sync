@@ -17,22 +17,19 @@ Once configured, this repository lets you:
 
 ---
 
-## Author's Purpose (Why I Built This)
+## Design Goals
 
-In daily AI subscription usage, I kept running into a practical imbalance: **Gemini App (desktop/web) quotas are generous and often go unused**, while **developer agent quotas like Antigravity run out quickly**.
-
-I built this repository to **offload routine local file reading/writing, GitHub uploads, and repository housekeeping off scarce dev-agent quotas**:
-- Use your abundant **Gemini Desktop quota** when you want conversational formatting, README updates, and repository organization;
-- Use the **local one-click Git script** for **0 AI quota** when doing bulk or binary backups.
-
-All real-world gotchas encountered during setup (PowerShell 5.1 encoding, bracketed paths, subfolder sparse-checkout, and the fact that Windows Gemini Desktop requires an OAuth App for GitHub MCP) are documented here so you don't have to rediscover them.
+This toolkit separates **local file syncing, conversational editing, and cloud relay backups** so routine housekeeping never burns scarce dev-agent quotas:
+- **Zero-quota daily backups**: Bulk files and binaries default to local Git scripts (Plan 1) or Google Drive cloud relay (Plan 3);
+- **Optional chat-based repo upkeep**: Small plain text, README polishing, and PR/Issue management can optionally use Gemini Desktop + GitHub MCP (Plan 2, experimental);
+- **Reproducible safety defaults**: Captures real-world Windows PowerShell 5.1 encoding, `[ ]` bracket path traps, deletion confirmation gates, secret scanning, and modular troubleshooting cards.
 
 ---
 
 ## 30-Second Quick Pick: By Device
 
 - **【PC / Desktop】Simplest & most reliable daily backup** → **Plan 1**: drop files in your local folder → double-click `sync.bat` (Setup **Med** / Daily **Very Low**, **0 AI quota**).
-- **【PC / Desktop】Chat-based editing, link fixes, PRs & Issues** → **Plan 2**: Windows Gemini Desktop Task mode + GitHub OAuth MCP (Setup **Med**, 2-min one-time OAuth / Daily **Low**).
+- **【PC / Desktop】Chat-based editing, link fixes, PRs & Issues (Optional · Experimental)** → **Plan 2**: Windows Gemini Desktop Task mode + GitHub OAuth MCP (version & region dependent; Google's custom MCP help page currently lists Web/Mobile).
 - **【Mobile / PC Off】Push bulk files or `.zip` archives anytime** → **Plan 3**: save to Google Drive `GitHub_Outbox/<repo>/` → **after AI finishes saving all files** → tap `Run workflow` in GitHub Mobile App (Setup **High**, one-time Service Account / Daily **Very Low**, then close the app right away).
 - **Best overall setup**: **Coexist all three**—just start a chat with **`[PC]`** or **`[Mobile]`** so the AI always gives you the exact right channel!
 
@@ -63,14 +60,14 @@ To avoid confusion, **Plan 1**, **Plan 2**, and **Plan 3** are described separat
 - **Daily usage**: Open your local folder → **double-click `sync.bat`** → type a note or press Enter.
 - **Pros & Cons**:
   - ✅ Pros: Handles any file type and large batches, 0 AI quota, set once and forget.
-  - ⚠️ Limits: Will **not** rewrite notes, tidy repo structure, fix broken links, open PRs, or manage Issues.
+  - ⚠️ Limits: Will **not** rewrite notes, tidy repo structure, fix broken links, open PRs, or manage Issues. **Local deletions also propagate to GitHub** (the latest `sync.ps1` prints a deletion list and requires typing `Y` before continuing).
 
 ---
 
 ### Plan 2: Windows Gemini Desktop Task + GitHub Official Remote MCP
 
-> **Role**: A **conversational AI repository manager** — use plain language in Gemini Desktop to read/write local files and manage GitHub.  
-> **Beginner Rating**: ★★★★☆ (Smartest workflow; requires a one-time 2-minute GitHub OAuth App setup)
+> **Role**: A **conversational AI repository manager (Experimental / version & region dependent)** — use plain language in Gemini Desktop to read/write local files and manage GitHub.  
+> **Status note**: Verified working on a personal Windows 10/11 setup (46 GitHub MCP tools via OAuth App); however, as of Dec 2026 Google's official custom MCP Help page (`support.google.com/gemini/answer/17209137`) primarily documents Web/Mobile rather than guaranteeing Windows Desktop parity across all regions and versions. Use **Plan 1 or Plan 3** if unavailable on your client.
 
 - **Document**: [`docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md`](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md) ([中文](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md); see [`SETUP_LESSONS_AND_FAQ.en.md`](./SETUP_LESSONS_AND_FAQ.en.md) for verified OAuth steps)
 - **What it handles**: Reading your connected local folder, pushing polished plain-text/Markdown directly to GitHub, reading remote repos, **organizing docs and fixing links**, creating branches, opening PRs, and managing Issues.
@@ -90,11 +87,11 @@ To avoid confusion, **Plan 1**, **Plan 2**, and **Plan 3** are described separat
 
 - **Guide & Templates**: [`docs/plans/plan3_gdrive_dual_sync_guide.en.md`](./docs/plans/plan3_gdrive_dual_sync_guide.en.md) ([中文](./docs/plans/plan3_gdrive_dual_sync_guide.md)), [`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml), [`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **Key Workflow Parameters** (full table & troubleshooting in Plan 3 guide):
-  - **Inputs**: `target_subdir` (defaults to `inbox/gdrive`; pass `.` or `ROOT` for repo root), `unzip_archives` (`true`), `export_google_docs` (`false`), `commit_message` (optional), `debug_listing` (`false`, hides filenames), `mirror_delete` (`false`, non-root only, no `max_age`, non-empty stage), `max_age` (optional, e.g. `24h` / `7d`, speeds up large outboxes).
+  - **Inputs**: `target_subdir` (defaults to `inbox/gdrive`; pass `.` or `ROOT` for repo root), `unzip_archives` (`true`), `export_google_docs` (`false`), `commit_message` (optional), `debug_listing` (`false`, hides filenames), `mirror_delete` (`false`, non-root only, no `max_age`, non-empty stage), `confirm_mirror_delete` (must be `DELETE` when `mirror_delete=true`), `max_age` (optional, e.g. `24h` / `7d`, speeds up large outboxes).
   - **Variable / Secrets**: `TARGET_SUBDIR`, `GDRIVE_SA_JSON`, `GDRIVE_FOLDER_ID`.
   - **Default semantics**: **Non-destructive** (no `--delete`); logs & Actions Summary never print filenames or credentials.
 - **What it handles**: Save Gemini outputs (loose files, folders, or `.zip` archives) into `GitHub_Outbox/<repo>/` on Google Drive; then tap **Run workflow** in the GitHub Mobile App / browser to pull via GitHub Actions + `rclone` (safe `.zip` extraction, zip-bomb/secret/case-collision guards) and push natively—even when your PC is off. On Windows, you can also bridge `G:` Drive → a separate local Git repo via `robocopy`.
-- **Daily AI quota**: **0 Antigravity quota** (GitHub Actions is unlimited/free for public repos, 2,000 mins/month free for private repos).
+- **Daily AI quota**: **0 Antigravity quota** (GitHub Actions standard runners are free & unmetered for public repos; private repos draw from a monthly compute budget—as of late 2026, \$12/mo Free / \$18/mo Pro, equal to ~2,000 / 3,000 Linux 2-core mins at \$0.006/min; Windows/macOS burn faster).
 - **Daily timing rule (crucial)**: **Wait for Gemini to finish saving all files first → Gemini reminds you → open GitHub Mobile App and tap Run workflow → close the app right away** (do not trigger mid-chat or tap Cancel).
 - **Key gotchas**: **Never put `.git` inside `G:` Drive**; move Google Drive Desktop's cache off `C:` onto a larger drive; and make sure you share the folder with the **Service Account email** (not your own Gmail address).
 
@@ -113,7 +110,7 @@ To avoid confusion, **Plan 1**, **Plan 2**, and **Plan 3** are described separat
 | **Where it runs** | Local PowerShell / `sync.bat` | Windows Gemini Desktop Task chat | GitHub Actions cloud (or local `robocopy` bridge) |
 | **Auth method** | `gh auth login` + `gh auth setup-git` | GitHub OAuth App (Client ID + Secret) | Google Service Account JSON + single shared folder |
 | **AI quota** | **0 AI quota** | **Gemini App quota** (0 Antigravity quota) | **0 Antigravity quota** |
-| **Coexistence** | Yes — all three target the same repo via `git pull --rebase` without conflict. | Same | Same |
+| **Coexistence** | Yes — pull-before-push and matching casing greatly reduce conflicts (concurrent edits to the same file may still need manual merging). | Same | Same |
 
 ---
 
@@ -172,6 +169,15 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 | [./docs/plans/plan3_gdrive_dual_sync_guide.en.md](./docs/plans/plan3_gdrive_dual_sync_guide.en.md) / [ZH](./docs/plans/plan3_gdrive_dual_sync_guide.md) | **Plan 3 Primary Guide (EN/ZH)**: Google Drive staging + GitHub Actions / local `robocopy` dual-sync guide & FAQ | Read **only** when the user picks Plan 3 |
 | [./.github/workflows/sync-from-gdrive.yml](./.github/workflows/sync-from-gdrive.yml) | **Plan 3 Cloud Workflow Template**: `rclone` pull, safe `.zip` extract, security/case guards, native `git push` | Add to target repo for cloud sync |
 | [./scripts/sync_gdrive_bridge_example.ps1](./scripts/sync_gdrive_bridge_example.ps1) | **Plan 3 Local Bridge Example**: PowerShell 5.1 `robocopy` one-way sync from `G:` Drive (UTF-8 BOM) | Reference when wiring local `G:` bridge |
+| [./.github/workflows/repo-check.yml](./.github/workflows/repo-check.yml) | **CI Self-Check**: Ubuntu + real Windows PS 5.1 jobs checking links, BOM, secrets, YAML, `bash -n`, SVGs, deletion gate & guards | Auto-run / CI debugging |
+| [./.github/dependabot.yml](./.github/dependabot.yml) | **Dependabot**: monthly GitHub Actions dependency updates | Maintenance |
+| [./.gitattributes](./.gitattributes) / [./.gitignore](./.gitignore) / [./LICENSE](./LICENSE) | **Base repo config & license**: LF/CRLF rules, targeted ignore rules, MIT License | Reference when initializing repos |
+| [./sync.bat](./sync.bat) / [./sync.ps1](./sync.ps1) | **Plan 1 scripts**: double-click launcher & UTF-8 BOM sync script (secret scan, case check & `Y` deletion gate) | Reuse for Plan 1 |
+| [./docs/assets/plan1_git_gh_sync_flow.svg](./docs/assets/plan1_git_gh_sync_flow.svg) / [plan3](./docs/assets/plan3_gdrive_share_diagram.svg) | **Redacted SVG diagrams**: Plan 1 architecture & Plan 3 top 2 setup traps | Onboarding / tutorials |
+| [./docs/troubleshooting/cases/powershell_and_git_windows.md](./docs/troubleshooting/cases/powershell_and_git_windows.md) | **Case Card 01**: PowerShell 5.1 & local Git (16 cases, ZH) | Jump from `E-PS-*`/`E-GIT-*` |
+| [./docs/troubleshooting/cases/gemini_mcp_oauth.md](./docs/troubleshooting/cases/gemini_mcp_oauth.md) | **Case Card 02**: Gemini Desktop Task + GitHub OAuth MCP (6 cases, ZH) | Jump from `E-MCP-*` |
+| [./docs/troubleshooting/cases/gdrive_and_github_actions.md](./docs/troubleshooting/cases/gdrive_and_github_actions.md) | **Case Card 03**: Google Drive & GitHub Actions (15 cases, ZH) | Jump from `E-GD-*`/`E-GA-*` |
+| [./docs/troubleshooting/cases/security_guardrails_and_ci.md](./docs/troubleshooting/cases/security_guardrails_and_ci.md) | **Case Card 04**: Security guardrails, CI & tooling (9 cases, ZH) | Jump from `E-SEC-*`/`E-CI-*` |
 | [./docs/archive/plan1_local_git_agent_sync_1.md](./docs/archive/plan1_local_git_agent_sync_1.md) | *(Legacy Archive)* Earlier Plan 1 draft superseded by `_2.md` | **Skip by default**; do not use as entry point |
 
 ---

@@ -17,7 +17,7 @@ Gemini outputs ──▶ Google Drive: GitHub_Outbox/<repo-name>/
 ```
 
 > **Golden Rule**: **Never place `.git` inside `G:` Drive** (Drive File Stream locks or corrupts `.git/index`). Channel B always uses `robocopy` one-way into a separate local folder.
-> **Non-destructive by default**: Neither channel enables `--delete`, `/MIR`, or `/PURGE`, so existing repo files and your 5 TB Google Drive backup are never accidentally wiped.
+> **Non-destructive by default**: Neither channel enables `--delete`, `/MIR`, or `/PURGE`, so existing repo files and your Google Drive backup are never accidentally wiped.
 
 ---
 
@@ -64,7 +64,7 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 3. *(Optional)* Under **Variables**, set `TARGET_SUBDIR` if files should land inside a specific repo subfolder (e.g. `inbox/gemini/pending`).
 4. Move or delete the downloaded `.json` key file afterwards.
 
-> **Cost**: GitHub Actions is free and unlimited for public repos, and includes 2,000 free minutes/month for private repos (~20–30 seconds per sync).
+> **Cost**: Standard GitHub-hosted runners are free & unmetered for public repos. Private repos draw from GitHub's monthly compute budget (as of late 2026: \$12/mo Free / \$18/mo Pro; standard 2-core Linux is \$0.006/min ≈ 2,000 / 3,000 mins, while Windows/macOS burn faster).
 
 ---
 
@@ -98,7 +98,8 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 | **Input** | `export_google_docs` | `false` | Export native Google Docs/Sheets/Slides (`docx/xlsx/pptx/pdf`) |
 | **Input** | `commit_message` | `""` (empty) | Custom commit message (defaults to UTC timestamp) |
 | **Input** | `debug_listing` | `false` | Troubleshooting only: print full filenames in Drive outbox (default logs count & total size only) |
-| **Input** | `mirror_delete` | `false` | **Danger**: default never deletes; allowed only on non-root targets without `max_age` and when `STAGED_COUNT > 0` (logs delete count first) |
+| **Input** | `mirror_delete` | `false` | **Danger**: default never deletes; allowed only on non-root targets without `max_age`, `STAGED_COUNT > 0`, and `confirm_mirror_delete=DELETE` (prints delete list when `debug_listing=true`) |
+| **Input** | `confirm_mirror_delete` | `""` (empty) | Required only when `mirror_delete=true`: type `DELETE` explicitly to confirm |
 | **Input** | `max_age` | `""` (empty) | Optional `rclone --max-age` filter (e.g. `24h`, `7d`, `30m`) to speed up large accumulating outboxes; cannot be combined with `mirror_delete` |
 | **Variable** | `TARGET_SUBDIR` | Optional | Default repo subfolder (e.g. `inbox/gemini/pending`); falls back to `inbox/gdrive` |
 | **Secret** | `GDRIVE_SA_JSON` | Required | Read-only Google Cloud Service Account JSON key |

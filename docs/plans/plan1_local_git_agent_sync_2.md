@@ -163,6 +163,7 @@
      2. **高危文件名拦截**：命中 `.env`、`.env.*`、`*.pem`、`*.key`、`auth.json`、`id_rsa*`、`*.pfx`、`*secret*`、`*token*`、`*credential*` 时标红中止。
      3. **密钥正文分块扫描（支持 UTF-16，禁止回显原文）**：拦截 `gh[pousr]_` / `github_pat_`、`AIza`、`sk-`、`AKIA`、私钥头、GCP 服务账号 JSON、JWT、Bearer Token、数据库连接串密码段；命中仅报文件名与规则名。
    - **超大文件拦截**：拦截单文件超过 **95 MB** 的新增/修改文件。
+   - **删除预警与人工确认门禁（重要）**：因为 `git add -A` 会把本地删除同步删除到远端，若 `$statusLines` 中包含删除项（`$xy -match 'D'`），必须标红/标黄列出所有待删除文件并提示用户**输入 `Y` 才继续**（否则立即中止，避免误删本地文件连带删掉 GitHub 远端文件）。
    - **提交说明**：支持交互输入可选提交说明（直接按回车则默认使用 `sync: yyyy-MM-dd HH:mm:ss`）。
    - **安全拉取与空仓兼容**：先用 `git ls-remote --heads origin <目标分支名>` 判断远端分支是否已存在；存在时先执行 `git pull --rebase --autostash origin <目标分支名>`（冲突则中止并打印 `git rebase --continue` / `git rebase --abort` 恢复指引）；不存在时跳过拉取直接首次推送。
    - **提交与推送**：执行 `git add -A`、`git commit`、`git push -u origin <目标分支名>`，全程检查 `$LASTEXITCODE`，严禁使用 `--force`。

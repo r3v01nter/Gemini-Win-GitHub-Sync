@@ -344,8 +344,8 @@ jobs:
           run_case("secret-cross-chunk", case_cross_chunk_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
 
           # Verify mirror_delete safety guards exist in workflow YAML
-          if "cannot be combined with max_age" not in wf or "staged file count is 0" not in wf:
-              print("::error::Missing mirror_delete safety guards (max_age / empty stage) in sync-from-gdrive.yml")
+          if "cannot be combined with max_age" not in wf or "staged file count is 0" not in wf or "confirm_mirror_delete=DELETE" not in wf:
+              print("::error::Missing mirror_delete safety guards (max_age / empty stage / confirm_mirror_delete) in sync-from-gdrive.yml")
               sys.exit(1)
           print("[PASS] workflow-mirror-delete-guards")
 
@@ -365,3 +365,79 @@ jobs:
                   sys.exit(1)
               print("[PASS] secret-no-echo")
           PYEOF
+
+  windows-ps51:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify PowerShell 5.1 parse, Chinese/[12] secret block, and deletion gate
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Write-Host "PowerShell version: $($PSVersionTable.PSVersion)"
+          if ($PSVersionTable.PSVersion.Major -ne 5) {
+              Write-Host "::error::Expected Windows PowerShell 5.1, got $($PSVersionTable.PSVersion)"
+              exit 1
+          }
+
+          # 1. Parse all .ps1 files under PS 5.1
+          $psFiles = Get-ChildItem -LiteralPath $PWD.ProviderPath -Recurse -Filter '*.ps1' -File | Where-Object { $_.FullName -notmatch '[\\/]\.git[\\/]' }
+          foreach ($f in $psFiles) {
+              $tokens = $null; $errs = $null
+              [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$errs) | Out-Null
+              if ($errs.Count -gt 0) {
+                  Write-Host "::error::PS 5.1 syntax error in $($f.Name): $($errs -join '; ')"
+                  exit 1
+              }
+              Write-Host "[PASS] PS5.1 parse: $($f.Name)"
+          }
+
+          $srcPs1 = Join-Path $PWD.ProviderPath 'sync.ps1'
+          $tmpRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("win-ps51-" + [guid]::NewGuid().ToString("N"))
+          $repoDir = Join-Path $tmpRoot 'repo[12]test'
+          New-Item -ItemType Directory -Path $repoDir -Force | Out-Null
+          try {
+              # 2. Chinese untracked subdir + [12] + gho_ fake token (must block without echo)
+              Push-Location -LiteralPath $repoDir
+              git init -b main | Out-Null
+              git config user.name "ci"
+              git config user.email "ci@example.com"
+              Pop-Location
+              Copy-Item -LiteralPath $srcPs1 -Destination (Join-Path $repoDir 'sync.ps1') -Force
+              $subDir = Join-Path $repoDir '新目录'
+              New-Item -ItemType Directory -Path $subDir -Force | Out-Null
+              $fakeGho = 'gho' + '_' + ('W' * 24)
+              [System.IO.File]::WriteAllText((Join-Path $subDir '中文笔记.md'), "oauth=$fakeGho", [System.Text.UTF8Encoding]::new($false))
+              $out1 = ("" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
+              $rc1 = $LASTEXITCODE
+              if ($rc1 -eq 0 -or $out1 -notmatch 'GITHUB_TOKEN' -or $out1.Contains($fakeGho)) {
+                  Write-Host "::error::PS5.1 secret test failed (rc=$rc1): $out1"
+                  exit 1
+              }
+              Write-Host "[PASS] PS5.1 blocked gho_ in repo[12]test/新目录/中文笔记.md (no echo)"
+
+              # 3. Tracked file deletion must prompt and abort when user does not type Y
+              Remove-Item -LiteralPath $subDir -Recurse -Force
+              $tracked = Join-Path $repoDir 'keep_me.md'
+              [System.IO.File]::WriteAllText($tracked, "important", [System.Text.UTF8Encoding]::new($false))
+              Push-Location -LiteralPath $repoDir
+              git add keep_me.md sync.ps1
+              git commit -q -m "seed"
+              Pop-Location
+              [System.IO.File]::Delete($tracked)
+              $out2 = ("n`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
+              $rc2 = $LASTEXITCODE
+              if ($rc2 -eq 0 -or $out2 -notmatch 'keep_me\.md') {
+                  Write-Host "::error::PS5.1 deletion gate test failed (rc=$rc2): $out2"
+                  exit 1
+              }
+              Write-Host "[PASS] PS5.1 deletion gate warned on keep_me.md and aborted cleanly"
+              $global:LASTEXITCODE = 0
+          } finally {
+              if ([System.IO.Directory]::Exists($tmpRoot)) {
+                  Remove-Item -LiteralPath $tmpRoot -Recurse -Force
+              }
+          }
