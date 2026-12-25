@@ -138,8 +138,9 @@ Gemini-Win-GitHub-Sync/
 │   ├── assets/                         # Redacted SVG diagrams (no real emails/secrets)
 │   │   ├── plan1_git_gh_sync_flow.svg
 │   │   └── plan3_gdrive_share_diagram.svg
-│   ├── troubleshooting/                # Token-saving error lookup library (keyword → cause → fix)
-│   │   └── ERROR_INDEX.md / .en.md
+│   ├── troubleshooting/                # Token-saving error library (index + 4 case files, 46 cases)
+│   │   ├── ERROR_INDEX.md / .en.md
+│   │   └── cases/                      # Standalone case cards (PS/Git, MCP, GDrive/Actions, Security/CI)
 │   ├── plans/                          # Primary guides for Plans 1, 2 & 3 (.md + .en.md)
 │   │   ├── plan1_local_git_agent_sync_2.md / .en.md
 │   │   ├── plan2_gemini_desktop_task_github_mcp_1.md / .en.md

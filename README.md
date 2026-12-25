@@ -138,8 +138,9 @@ Gemini-Win-GitHub-Sync/
 │   ├── assets/                         # 脱敏 SVG 示意图（无真实邮箱/密钥）
 │   │   ├── plan1_git_gh_sync_flow.svg
 │   │   └── plan3_gdrive_share_diagram.svg
-│   ├── troubleshooting/                # AI 省 Token 报错速查素材库（关键词 → 根因 → 一步修复）
-│   │   └── ERROR_INDEX.md / .en.md
+│   ├── troubleshooting/                # AI 省 Token 报错素材库（总索引 + 4 类独立案例库，共 46 条）
+│   │   ├── ERROR_INDEX.md / .en.md
+│   │   └── cases/                      # 按类拆分的独立案例卡（PS/Git、MCP、GDrive/Actions、安全/CI）
 │   ├── plans/                          # 三套正式方案主文档（均含 .md 与 .en.md）
 │   │   ├── plan1_local_git_agent_sync_2.md / .en.md
 │   │   ├── plan2_gemini_desktop_task_github_mcp_1.md / .en.md
