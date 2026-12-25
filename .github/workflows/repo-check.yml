@@ -370,22 +370,38 @@ jobs:
 
               summary_file = td_p / "summary.md"
               def run_snap(target, mode, exp_count, exp_hash):
+                  tpl = """set -euo pipefail
+          STAGE_DIR='__STAGE__'
+          TARGET_DIR='__TARGET__'
+          DRY_RUN_OUT="$(rsync -an --delete --itemize-changes --exclude='.git' --exclude='.github' "$STAGE_DIR/" "$TARGET_DIR/")"
+          DELETE_LIST="$(printf '%s\n' "$DRY_RUN_OUT" | grep '^\*deleting' | sed -E 's/^\*deleting[[:space:]]+//' | LC_ALL=C sort -u || true)"
+          if [ -n "$DELETE_LIST" ]; then
+            DELETE_COUNT="$(printf '%s\n' "$DELETE_LIST" | wc -l | tr -d '[:space:]')"
+            DELETE_HASH16="$(printf '%s' "$DELETE_LIST" | sha256sum | cut -c1-16)"
+          else
+            DELETE_COUNT=0
+            DELETE_HASH16=0000000000000000
+          fi
+          CONFIRM_TOKEN="DELETE:$DELETE_COUNT:$DELETE_HASH16"
+          if [ '__MODE__' = 'PREVIEW' ]; then
+            printf '%s\n' "$DELETE_LIST" > '__SUMMARY__'
+            echo "TOKEN=$CONFIRM_TOKEN"
+            exit 0
+          fi
+          if [ "$DELETE_COUNT" != '__EXP_COUNT__' ] || [ "$DELETE_HASH16" != '__EXP_HASH__' ]; then
+            echo "MISMATCH live=$CONFIRM_TOKEN"
+            exit 1
+          fi
+          rsync -a --delete --exclude='.git' --exclude='.github' "$STAGE_DIR/" "$TARGET_DIR/"
+          """
                   sh = (
-                      "set -euo pipefail\n"
-                      f"STAGE_DIR='{stage}'\nTARGET_DIR='{target}'\n"
-                      "DRY_RUN_OUT=\"$(rsync -an --delete --itemize-changes --exclude='.git' --exclude='.github' \"${STAGE_DIR}/\" \"${TARGET_DIR}/\")\"\n"
-                      "DELETE_LIST=\"$(printf '%s\\n' \"${DRY_RUN_OUT}\" | grep '^\\*deleting' | sed -E 's/^\\*deleting[[:space:]]+//' | LC_ALL=C sort -u || true)\"\n"
-                      "if [ -n \"${DELETE_LIST}\" ]; then\n"
-                      "  DELETE_COUNT=\"$(printf '%s\\n' \"${DELETE_LIST}\" | wc -l | tr -d '[:space:]')\"\n"
-                      "  DELETE_HASH16=\"$(printf '%s' \"${DELETE_LIST}\" | sha256sum | cut -c1-16)\"\n"
-                      "else\n  DELETE_COUNT=0; DELETE_HASH16=0000000000000000\nfi\n"
-                      "CONFIRM_TOKEN=\"DELETE:${DELETE_COUNT}:${DELETE_HASH16}\"\n"
-                      f"if [ '{mode}' = 'PREVIEW' ]; then\n"
-                      f"  printf '%s\\n' \"${{DELETE_LIST}}\" > '{summary_file}'\n"
-                      "  echo \"TOKEN=${CONFIRM_TOKEN}\"\n  exit 0\nfi\n"
-                      f"if [ \"${{DELETE_COUNT}}\" != '{exp_count}' ] || [ \"${{DELETE_HASH16}}\" != '{exp_hash}' ]; then\n"
-                      "  echo \"MISMATCH live=${CONFIRM_TOKEN}\"; exit 1\nfi\n"
-                      "rsync -a --delete --exclude='.git' --exclude='.github' \"${STAGE_DIR}/\" \"${TARGET_DIR}/\"\n"
+                      tpl.replace("          ", "")
+                      .replace("__STAGE__", str(stage))
+                      .replace("__TARGET__", str(target))
+                      .replace("__MODE__", mode)
+                      .replace("__SUMMARY__", str(summary_file))
+                      .replace("__EXP_COUNT__", exp_count)
+                      .replace("__EXP_HASH__", exp_hash)
                   )
                   return subprocess.run(["bash", "-c", sh], capture_output=True, text=True)
 
