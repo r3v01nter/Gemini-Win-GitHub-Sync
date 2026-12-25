@@ -90,7 +90,7 @@ To avoid confusion, **Plan 1**, **Plan 2**, and **Plan 3** are described separat
 
 - **Guide & Templates**: [`docs/plans/plan3_gdrive_dual_sync_guide.en.md`](./docs/plans/plan3_gdrive_dual_sync_guide.en.md) ([中文](./docs/plans/plan3_gdrive_dual_sync_guide.md)), [`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml), [`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **Key Workflow Parameters** (full table & troubleshooting in Plan 3 guide):
-  - **Inputs**: `target_subdir` (defaults to `inbox/gdrive`; pass `.` or `ROOT` for repo root), `unzip_archives` (`true`), `export_google_docs` (`false`), `commit_message` (optional), `debug_listing` (`false`, hides filenames), `mirror_delete` (`false`, non-root only).
+  - **Inputs**: `target_subdir` (defaults to `inbox/gdrive`; pass `.` or `ROOT` for repo root), `unzip_archives` (`true`), `export_google_docs` (`false`), `commit_message` (optional), `debug_listing` (`false`, hides filenames), `mirror_delete` (`false`, non-root only, no `max_age`, non-empty stage), `max_age` (optional, e.g. `24h` / `7d`, speeds up large outboxes).
   - **Variable / Secrets**: `TARGET_SUBDIR`, `GDRIVE_SA_JSON`, `GDRIVE_FOLDER_ID`.
   - **Default semantics**: **Non-destructive** (no `--delete`); logs & Actions Summary never print filenames or credentials.
 - **What it handles**: Save Gemini outputs (loose files, folders, or `.zip` archives) into `GitHub_Outbox/<repo>/` on Google Drive; then tap **Run workflow** in the GitHub Mobile App / browser to pull via GitHub Actions + `rclone` (safe `.zip` extraction, zip-bomb/secret/case-collision guards) and push natively—even when your PC is off. On Windows, you can also bridge `G:` Drive → a separate local Git repo via `robocopy`.
@@ -128,6 +128,7 @@ Gemini-Win-GitHub-Sync/
 │       ├── repo-check.yml              # CI self-check (links/BOM/secrets/YAML/pwsh/bash/guards)
 │       └── sync-from-gdrive.yml        # Plan 3 cloud workflow (mobile trigger + safe .zip unzip)
 ├── LICENSE                             # MIT License
+├── SECURITY.md                         # Security policy, revocation steps & advisory notes
 ├── README.md / README.en.md            # Bilingual overview, trade-offs & navigation
 ├── STEP_BY_STEP_GUIDE.md / .en.md      # Bilingual beginner guide (command-relay edition)
 ├── AGENT_GUIDE.md                      # AI Agent routing, wizard protocol & safety rules
@@ -160,6 +161,7 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 | [./STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md) | **Chinese Beginner Step-by-Step Guide**: exact app/button clicks & human vs. Agent division of work | **Chinese beginners**; Agent coaching |
 | [./STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md) | **English Beginner Step-by-Step Guide** (1-to-1 mirror of the Chinese guide) | **English beginners**; Agent coaching |
 | [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent Guide**: token-saving read routing, recommendation rubric, manual coaching protocol, and safety guardrails | **Required for AI Agents** (optional for humans) |
+| [./SECURITY.md](./SECURITY.md) | **Security Policy**: leak revocation checklist, reporting guidance, and `mcp-server-git` advisory verification | Security review / suspected leaks |
 | [./SETUP_LESSONS_AND_FAQ.en.md](./SETUP_LESSONS_AND_FAQ.en.md) / [ZH](./SETUP_LESSONS_AND_FAQ.md) | **Hands-On Lessons & FAQ (EN/ZH)**: PowerShell BOM & bracket paths, sparse-checkout, OAuth MCP setup, Plan 3 Service Account troubleshooting & case-collision fixes | Read when configuring or troubleshooting |
 | [./docs/plans/plan1_local_git_agent_sync_2.en.md](./docs/plans/plan1_local_git_agent_sync_2.en.md) / [ZH](./docs/plans/plan1_local_git_agent_sync_2.md) | **Plan 1 Primary Guide & Task Spec (EN/ZH)**: local Git init, credential checks, and zero-quota `sync.bat` | Read **only** when the user picks Plan 1 |
 | [./docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md) / [ZH](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md) | **Plan 2 Primary Guide & Task Spec (EN/ZH)**: Windows Gemini Task + GitHub official MCP (OAuth) setup & upload | Read **only** when the user picks Plan 2 |

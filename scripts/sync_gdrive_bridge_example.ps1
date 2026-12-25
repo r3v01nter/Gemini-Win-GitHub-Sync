@@ -95,7 +95,7 @@ if (-not $SkipGDriveBridge) {
             "/XF", ".gitignore", "sync.bat", "sync.ps1",
                    ".env", ".env.*", "*.pem", "*.key", "id_rsa*", "*.pfx",
                    "auth.json", "*secret*", "*token*", "*credential*",
-                   "desktop.ini", "Thumbs.db", ".DS_Store",
+                   "desktop.ini", "Thumbs.db", ".DS_Store", "*.tmp",
                    "*.gdoc", "*.gsheet", "*.gslides"
         )
 

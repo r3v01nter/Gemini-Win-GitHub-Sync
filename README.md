@@ -90,7 +90,7 @@
 
 - **对应文档与模板**：[`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md)、[`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml)、[`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **工作流关键参数速查**（完整说明与排障见方案三文档）：
-  - **Inputs**：`target_subdir`（默认兜底 `inbox/gdrive`，填 `.` / `ROOT` 才允许根目录）、`unzip_archives`（默认 `true`）、`export_google_docs`（默认 `false`）、`commit_message`（可选）、`debug_listing`（默认 `false`，不打印文件名）、`mirror_delete`（默认 `false`，仅非根目录允许 `--delete`）。
+  - **Inputs**：`target_subdir`（默认兜底 `inbox/gdrive`，填 `.` / `ROOT` 才允许根目录）、`unzip_archives`（默认 `true`）、`export_google_docs`（默认 `false`）、`commit_message`（可选）、`debug_listing`（默认 `false`，不打印文件名）、`mirror_delete`（默认 `false`，仅非根目录且未设 `max_age` / 非空拉取时允许 `--delete`）、`max_age`（可选，如 `24h` / `7d`，加速大中转目录）。
   - **Variable / Secrets**：`TARGET_SUBDIR`（仓库默认目录）、`GDRIVE_SA_JSON`、`GDRIVE_FOLDER_ID`。
   - **默认语义**：**不删除**远端已有文件，日志与 Actions Summary **不输出**文件清单和凭据。
 - **能做什么**：Gemini 只管把成品（散文件、文件夹或 `.zip` 压缩包）存进 Google Drive 的 `GitHub_Outbox/<仓库名>/`；之后无论电脑是否开机，都能在**手机 GitHub App / 浏览器点 `Run workflow`** 由 GitHub Actions + `rclone` 自动拉取（可安全解压 `.zip`、防路径穿越/敏感文件/大小写撞名）并原生 `git push`；电脑开机时也可用本机 `robocopy` 桥接脚本单向增量同步到本地独立 Git 仓库。
@@ -128,6 +128,7 @@ Gemini-Win-GitHub-Sync/
 │       ├── repo-check.yml              # 仓库自检（链接/BOM/密钥/YAML/pwsh/护栏测试）
 │       └── sync-from-gdrive.yml        # 方案三云端 Workflow（支持手机一键触发与 .zip 安全解压）
 ├── LICENSE                             # MIT 开源协议
+├── SECURITY.md                         # 安全政策（报告方式、吊销流程与已知漏洞排除说明）
 ├── README.md / README.en.md            # 中英文总览、作用/弊端/场景对比与入口
 ├── STEP_BY_STEP_GUIDE.md / .en.md      # 中英文三方案胎教级操作手册（最简人机接力版）
 ├── AGENT_GUIDE.md                      # AI Agent 专用导读（省 Token 路由、向导协议与红线）
@@ -160,6 +161,7 @@ Gemini-Win-GitHub-Sync/
 | [./STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md) | **中文胎教级分步操作手册**：逐软件、逐按钮讲清人机分工（人类手动做哪步、Agent 做哪步） | **新手首选**；Agent 带教必读 |
 | [./STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md) | **英文胎教级分步操作手册**（与中文版 1:1 对应） | 英文新手；英文带教必读 |
 | [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent 专用导读**：省 Token 读取路由、推荐度话术、人机带教协议与安全红线 | **AI Agent 必读**（普通用户可跳过） |
+| [./SECURITY.md](./SECURITY.md) | **安全政策**：密钥泄露吊销流程、问题报告渠道与 `mcp-server-git` 漏洞排除说明 | 安全审查 / 发现疑似泄露时查看 |
 | [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) / [.en.md](./SETUP_LESSONS_AND_FAQ.en.md) | **实战避坑与 FAQ（中英文）**：PowerShell 编码与方括号路径、子目录稀疏检出、OAuth 接入 GitHub MCP、方案三 Service Account 排错与多方案防冲突 | 实操配置 MCP/云端直推或遇到报错时必看 |
 | [./docs/plans/plan1_local_git_agent_sync_2.md](./docs/plans/plan1_local_git_agent_sync_2.md) / [.en.md](./docs/plans/plan1_local_git_agent_sync_2.en.md) | **方案一正式主文档与任务书（中英文）**：本地 Git 初始化、凭据校验与 `sync.bat` 零额度同步 | 仅在用户选择**方案一**时读取 |
 | [./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md) / [.en.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md) | **方案二正式主文档与任务书（中英文）**：Windows Gemini Task + GitHub 官方 MCP（OAuth）配置与上传 | 仅在用户选择**方案二**时读取 |

@@ -310,12 +310,16 @@ jobs:
           fake_bearer = "Authorization: " + "Bearer " + "x" * 28
           fake_db = "postgres://" + "admin" + ":" + "s3cr3tPass" + "@db.local/app"
           fake_gh = "ghp" + "_" + "Z" * 24
+          fake_gho = "gho" + "_" + "W" * 24
 
           def case_secrets(raw, target):
               (raw / "a.txt").write_text(fake_priv, encoding="utf-8")
               (raw / "b.txt").write_text(fake_jwt, encoding="utf-8")
               (raw / "c.txt").write_text(fake_bearer, encoding="utf-8")
               (raw / "d.txt").write_text(fake_db, encoding="utf-8")
+
+          def case_gho_secret(raw, target):
+              (raw / "oauth.txt").write_text("oauth=" + fake_gho, encoding="utf-8")
 
           def case_utf16_secret(raw, target):
               (raw / "u16.txt").write_bytes(("token=" + fake_gh).encode("utf-16-le"))
@@ -335,8 +339,15 @@ jobs:
           run_case("zip-gbk-chinese", case_gbk_chinese, True, "Staged 1 file(s)")
           run_case("zip-stream-bomb-limit", case_stream_bomb, False, "exceeded ceiling", extra_env={"MAX_UNZIP_TOTAL_OVERRIDE": "100000"})
           run_case("secret-content-rules", case_secrets, False, "SUSPECTED_SECRET:JWT")
+          run_case("secret-gho-oauth", case_gho_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
           run_case("secret-utf16", case_utf16_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
           run_case("secret-cross-chunk", case_cross_chunk_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
+
+          # Verify mirror_delete safety guards exist in workflow YAML
+          if "cannot be combined with max_age" not in wf or "staged file count is 0" not in wf:
+              print("::error::Missing mirror_delete safety guards (max_age / empty stage) in sync-from-gdrive.yml")
+              sys.exit(1)
+          print("[PASS] workflow-mirror-delete-guards")
 
           # Ensure matched secret plaintext never appears in scanner output
           with tempfile.TemporaryDirectory() as td:

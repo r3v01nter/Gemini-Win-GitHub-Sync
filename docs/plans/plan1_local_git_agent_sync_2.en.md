@@ -64,7 +64,7 @@ If the user sends this document without filling in the required parameters (loca
 
 ## 2. Safety Scan & Windows Encoding
 1. Scan filenames matching `.env`, `.env.*`, `auth.json`, `*token*`, `*secret*`, `*credential*`, `*.pem`, `*.key`, `id_rsa*`, `*.pfx`; scan text for key prefixes; flag files > 95 MB.
-2. Create/update `.gitignore` to ignore system/temp files, secrets, and caches (`__pycache__/`, `node_modules/`, `.venv/`).
+2. Create/update `.gitignore` to ignore system/temp files, targeted secrets (`.env`, `.env.*`, `auth.json`, `*.pem`, `*.key`, `id_rsa*`, `*.pfx`, `*secret*.json`, `*credential*.json`, `*.token` — avoid overly broad `*secret*`/`*token*`/`*credential*` so normal notes aren't silently dropped), and caches (`__pycache__/`, `node_modules/`, `.venv/`).
 3. Configure local UTF-8 flags: `core.quotepath false`, `i18n.commitEncoding utf-8`, `i18n.logOutputEncoding utf-8`.
 
 ## 3. Init, Subfolder Option & Approval Gate
@@ -74,14 +74,15 @@ If the user sends this document without filling in the required parameters (loca
 3. Show file count, total size, and list; wait for explicit approval before the first `git add -A`, `git commit -m "chore: initial sync"`, and `git push -u origin <branch>`.
 
 ## 4. Generate `sync.ps1` & `sync.bat`
-1. `sync.ps1`:
+1. `sync.ps1` (prefer reusing the verified root [`sync.ps1`](../../sync.ps1)):
    - Save as **UTF-8 with BOM** (`EF BB BF`) for Windows PowerShell 5.1.
-   - Always use **`-LiteralPath`** (supports `[ ]` brackets in paths).
-   - Exit cleanly when `git status --porcelain` is empty.
-   - Re-check unignored changed files for sensitive filenames and > 95 MB size before `git add -A`.
+   - Use `-LiteralPath` on PowerShell path cmdlets AND avoid relative `Test-Path -LiteralPath` when `$PWD` itself may contain `[ ]` (Windows PowerShell 5.1 quirk): build the full path and call `[System.IO.File]::Exists($fullPath)` + `[System.IO.FileInfo]::new($fullPath)`.
+   - Use `git -c core.quotepath=false status --porcelain -uall` (with `.TrimEnd()`) and `git -c core.quotepath=false ls-files` so Chinese filenames and new untracked subfolders are never skipped.
+   - Exit cleanly when there are no changes.
+   - Enforce all guardrails before `git add -A`: Windows case-collision check, sensitive filename block, chunked 9-rule secret content scan (incl. `gh[pousr]_`/`github_pat_`, private keys, GCP SA JSON, JWT, Bearer, DB URL password, UTF-16 support, **no plaintext echo**), and > 95 MB block.
    - Prompt for optional commit message (default `sync: yyyy-MM-dd HH:mm:ss`).
-   - Run `git pull --rebase --autostash origin <branch>` first; on conflict, print `git rebase --continue` and `git rebase --abort` guidance and exit.
-   - Commit and push without `--force`, checking `$LASTEXITCODE` at every step.
+   - Check `git ls-remote --heads origin <branch>` first: if remote branch exists, run `git pull --rebase --autostash origin <branch>` (print `git rebase --continue` / `--abort` on conflict); if empty remote, skip pull.
+   - Commit and push with `git push -u origin <branch>` without `--force`, checking `$LASTEXITCODE` at every step.
 2. `sync.bat`: `@echo off`, `chcp 65001 >nul`, `powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0sync.ps1"`, `pause`.
 
 ## 5. Safety Red Lines
@@ -98,7 +99,7 @@ Report: (1) environment/auth/remote state, (2) security scan findings, (3) commi
 ## 5. Troubleshooting
 
 - **Auth prompt on `sync.bat`**: Run `gh auth status`, then `gh auth setup-git`; verify `origin` uses `https://`.
-- **Bracketed path `[ ]` error**: Ensure every PowerShell path cmdlet uses `-LiteralPath`.
+- **Bracketed path `[ ]` or Chinese filename skipped**: In Windows PowerShell 5.1, relative `Test-Path -LiteralPath` still fails when `$PWD` contains `[ ]`; build full paths and use `[System.IO.File]::Exists($fullPath)`, plus `git -c core.quotepath=false status --porcelain -uall`.
 - **Single-subfolder sync**: Use `git sparse-checkout init --cone` + `git sparse-checkout set "<subdir>"`.
 - **PowerShell 5.1 garbled Chinese**: Save `sync.ps1` as **UTF-8 with BOM** and keep `chcp 65001 >nul` in `sync.bat`.
 - **Leaked secret in a public repo**: Immediately **Revoke and regenerate** the key on the issuing service.

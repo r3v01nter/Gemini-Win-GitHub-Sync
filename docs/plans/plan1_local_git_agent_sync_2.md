@@ -37,7 +37,7 @@
 | **隐私与安全** | 仓库可保持私有（Private）；文件直接从本机传至 GitHub，不经额外第三方服务器 | 务必配合 `.gitignore` 与脚本二次拦截，严禁将 `.env`、API Key、Cookie、Token 等凭证提交进仓库 |
 | **文件类型与体积** | 支持文本、代码、PDF、图片等各类文件增量同步，速度快且不受云端超时限制 | GitHub 单文件硬限制为 100 MB；超大视频/压缩包不适合直接存入普通 Git 仓库（建议忽略或使用 Git LFS） |
 | **额度与成本** | 日常上传完全不消耗 AI 额度，适合高频备份与长期学习记录 | 若本机直连 GitHub 不稳定，需为 Git 配置本地代理或改用 SSH 443 端口 |
-| **多端触发** | Windows 本机双击即可完成 | 默认仅在本机触发，不支持直接从手机 Gemini App 远程点击推送 |
+| **多端触发** | Windows 本机双击即可完成 | 默认仅在本机触发；电脑关机或手机外出请配合**方案三（Google Drive + GitHub Actions）** |
 
 ---
 
@@ -131,7 +131,8 @@
    - 扫描体积超过 **95 MB** 的大文件（接近 GitHub 100 MB 单文件硬限制）。
    - 若发现上述任一命中项，**必须将其加入 `.gitignore` 或暂停并列出清单让我决定如何处理**，严禁强行提交。
 2. **创建或补充 `.gitignore`**：
-   - 默认忽略：Windows 系统文件（`Thumbs.db`、`desktop.ini`）、Office/编辑器临时文件（`~$*`、`*.tmp`、`*.bak`）、敏感配置（`.env`、`.env.*`、`auth.json`、`*.pem`、`*.key`、`id_rsa*`、`*.pfx`）以及常见缓存目录（`__pycache__/`、`node_modules/`、`.venv/`）。
+   - 默认忽略：Windows 系统文件（`Thumbs.db`、`desktop.ini`）、Office/编辑器临时文件（`~$*`、`*.tmp`、`*.bak`）、敏感配置（`.env`、`.env.*`、`auth.json`、`*.pem`、`*.key`、`id_rsa*`、`*.pfx`、`*secret*.json`、`*credential*.json`、`*.token`）以及常见缓存目录（`__pycache__/`、`node_modules/`、`.venv/`）。
+   - **不要**在 `.gitignore` 里写过于宽泛的 `*secret*` / `*token*` / `*credential*`（否则正常学习笔记如 `llm_token_notes.md` 会被静默跳过）；改由下方 `sync.ps1` 在提交前**显式标红拦截**。
 3. **Windows 中文与编码防乱码配置**（仅对当前仓库生效，使用 `--local`）：
    - 执行 `git config --local core.quotepath false`（避免中文文件名在 `git status` 中显示为八进制转义符）。
    - 执行 `git config --local i18n.commitEncoding utf-8` 与 `git config --local i18n.logOutputEncoding utf-8`。
@@ -150,17 +151,21 @@
 
 ## 6. 生成一键零额度同步脚本（兼容 PowerShell 5.1 与 7+）
 在目录根目录生成 `sync.ps1` 与 `sync.bat`：
-1. **`sync.ps1` 编码与逻辑要求**：
+1. **`sync.ps1` 编码与逻辑要求**（可直接复用仓库根目录已验证的 [`sync.ps1`](../../sync.ps1)）：
    - **必须以 UTF-8 with BOM 编码保存**（防止 Windows 自带 PowerShell 5.1 运行中文字符时出现乱码或解析报错）。
-   - **路径含 `[ ]` 方括号防通配符误判**：所有路径操作必须统一使用 **`-LiteralPath`**（如 `Set-Location -LiteralPath $PSScriptRoot`、`Test-Path -LiteralPath $relPath -PathType Leaf`、`Get-Item -LiteralPath $relPath -Force`），防止路径包含 `[01]` 等方括号时 PowerShell 当成通配符报错。
-   - **无变更检查**：使用 `git status --porcelain` 检查工作区变更；若无任何变更，提示“当前没有需要同步的更改”并正常退出（避免空提交）。
-   - **轻量敏感文件名二次兜底**：在执行 `git add -A` 之前，遍历 `git status --porcelain` 返回的未忽略变更文件路径，若命中高危文件名模式（`.env`、`.env.*`、`*.pem`、`*.key`、`auth.json`、`id_rsa*`、`*.pfx`、`*secret*`、`*token*`、`*credential*`），立即标红输出命中路径并中止提交。
-   - **超大文件拦截**：检查未忽略的新增/修改文件中是否存在单文件超过 **95 MB** 的文件；若有则报错中止并打印文件路径。
+   - **路径含 `[ ]` 方括号与中文路径防漏检（极关键）**：
+     - 所有 PowerShell 路径命令使用 `-LiteralPath`；**注意 Windows PowerShell 5.1 在 `$PWD` 本身含 `[ ]` 时，相对路径 `Test-Path -LiteralPath $relPath` 仍可能返回 `False`！**
+     - 因此检查文件存在与体积时，必须先拼出绝对路径再调用 .NET `[System.IO.File]::Exists($fullPath)` 与 `[System.IO.FileInfo]::new($fullPath)`。
+     - 调用 Git 状态与跟踪列表必须使用 `git -c core.quotepath=false status --porcelain -uall`（保留中文原名并展开新建未跟踪子目录）和 `git -c core.quotepath=false ls-files`，并对状态行使用 `.TrimEnd()` 避免裁掉前导空格。
+   - **无变更检查**：工作区无变更时提示“当前没有需要同步的更改”并正常退出（避免空提交）。
+   - **三层安全二次兜底**（在 `git add -A` 之前执行）：
+     1. **Windows 大小写撞名检查**：比对 `git -c core.quotepath=false ls-files`（小写映射），拦截仅大小写不同的路径。
+     2. **高危文件名拦截**：命中 `.env`、`.env.*`、`*.pem`、`*.key`、`auth.json`、`id_rsa*`、`*.pfx`、`*secret*`、`*token*`、`*credential*` 时标红中止。
+     3. **密钥正文分块扫描（支持 UTF-16，禁止回显原文）**：拦截 `gh[pousr]_` / `github_pat_`、`AIza`、`sk-`、`AKIA`、私钥头、GCP 服务账号 JSON、JWT、Bearer Token、数据库连接串密码段；命中仅报文件名与规则名。
+   - **超大文件拦截**：拦截单文件超过 **95 MB** 的新增/修改文件。
    - **提交说明**：支持交互输入可选提交说明（直接按回车则默认使用 `sync: yyyy-MM-dd HH:mm:ss`）。
-   - **安全拉取与冲突恢复指引**：推送前先执行 `git pull --rebase --autostash origin <目标分支名>`；若发生合并冲突，立即中止并打印明确恢复提示：
-     - 解决冲突并 `git add` 后继续同步：`git rebase --continue`
-     - 放弃本次同步、退回安全状态：`git rebase --abort`
-   - **提交与推送**：执行 `git add -A`、`git commit`、`git push origin <目标分支名>`，全程检查 `$LASTEXITCODE`，失败时输出明确错误提示，严禁使用 `--force`。
+   - **安全拉取与空仓兼容**：先用 `git ls-remote --heads origin <目标分支名>` 判断远端分支是否已存在；存在时先执行 `git pull --rebase --autostash origin <目标分支名>`（冲突则中止并打印 `git rebase --continue` / `git rebase --abort` 恢复指引）；不存在时跳过拉取直接首次推送。
+   - **提交与推送**：执行 `git add -A`、`git commit`、`git push -u origin <目标分支名>`，全程检查 `$LASTEXITCODE`，严禁使用 `--force`。
 2. **`sync.bat` 要求**：
    - 开头包含 `@echo off` 与 `chcp 65001 >nul`（强制控制台 UTF-8 显示）。
    - 使用 `powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0sync.ps1"` 调用脚本，结尾加 `pause` 以便查看成功或报错信息。
@@ -183,7 +188,7 @@
 ## 6. 常见问题排查
 
 - **日常双击 `sync.bat` 弹窗要密码或认证失败**：运行 `gh auth status` 确认登录有效，再执行一次 `gh auth setup-git` 将 `gh` 凭据绑定到 Git；同时检查 `git remote -v` 是否为 `https://` 地址。
-- **路径含 `[ ]` 方括号导致找不到文件或不是 Git 仓库**：PowerShell 默认把 `[ ]` 当成通配符；检查脚本内 `Set-Location`、`Test-Path`、`Get-Item` 是否均已加上 `-LiteralPath`。
+- **路径含 `[ ]` 方括号或中文名漏检**：Windows PowerShell 5.1 默认把 `[ ]` 当成通配符，且在 `$PWD` 含 `[ ]` 时相对路径 `Test-Path -LiteralPath` 仍可能返回 `False`；请改用绝对路径 + `[System.IO.File]::Exists($fullPath)`，并给 `git status` / `git ls-files` 加 `-c core.quotepath=false -uall`。
 - **只想把本地文件夹绑定到仓库下的某个子目录**：不要直接填子目录网页 URL；应使用 `git sparse-checkout init --cone` + `git sparse-checkout set "<子目录路径>"`。
 - **推送时报网络超时 / 连接被重置**：本地网络直连 GitHub 不稳定时，可为 Git 配置本地代理（`git config --global http.proxy http://127.0.0.1:<端口>`），或仅在 443 HTTPS 不可用时再考虑 SSH 443 端口。
 - **PowerShell 5.1 运行 `sync.ps1` 报语法错或中文乱码**：确认 `sync.ps1` 已保存为 **UTF-8 with BOM** 编码，且 `sync.bat` 开头已包含 `chcp 65001 >nul`。

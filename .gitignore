@@ -19,9 +19,11 @@ auth.json
 *.key
 id_rsa*
 *.pfx
-*secret*
-*token*
-*credential*
+# Keep .gitignore targeted so normal notes (e.g. llm_token_notes.md) are not silently dropped;
+# sync.ps1 and GitHub Actions still loudly block broader *secret* / *token* / *credential* names for review.
+*secret*.json
+*credential*.json
+*.token
 
 # Common caches & environments
 __pycache__/

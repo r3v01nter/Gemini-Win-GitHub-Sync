@@ -84,7 +84,8 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 1. Paste [scripts/sync_gdrive_bridge_example.ps1](../../scripts/sync_gdrive_bridge_example.ps1) into your local `sync.ps1` before `git add / commit / push` (keep **UTF-8 with BOM** encoding).
 2. Auto-detects both Chinese (`G:\我的云端硬盘\GitHub_Outbox`) and English (`G:\My Drive\GitHub_Outbox`) Drive paths and uses `-LiteralPath` for bracketed paths.
 3. If `G:` is offline, it logs a yellow warning and **continues pushing existing local Git edits**.
-4. Move Google Drive Desktop's cache directory to a larger drive (e.g. `X:\GoogleDriveLocalCache`) to protect `C:` and display your true cloud capacity.
+4. **Key difference for `.zip` files**: **Channel A (GitHub Actions)** safely extracts `.zip` archives by default and skips the raw `.zip`, whereas **Channel B (local `robocopy`)** copies `.zip` files as-is into your local repo. Unpack locally or use Channel A when syncing zipped bundles.
+5. Move Google Drive Desktop's cache directory to a larger drive (e.g. `X:\GoogleDriveLocalCache`) to protect `C:` and display your true cloud capacity.
 
 ---
 
@@ -97,7 +98,8 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 | **Input** | `export_google_docs` | `false` | Export native Google Docs/Sheets/Slides (`docx/xlsx/pptx/pdf`) |
 | **Input** | `commit_message` | `""` (empty) | Custom commit message (defaults to UTC timestamp) |
 | **Input** | `debug_listing` | `false` | Troubleshooting only: print full filenames in Drive outbox (default logs count & total size only) |
-| **Input** | `mirror_delete` | `false` | **Danger**: default never deletes; only allowed on non-root targets when explicitly enabled (logs delete count first) |
+| **Input** | `mirror_delete` | `false` | **Danger**: default never deletes; allowed only on non-root targets without `max_age` and when `STAGED_COUNT > 0` (logs delete count first) |
+| **Input** | `max_age` | `""` (empty) | Optional `rclone --max-age` filter (e.g. `24h`, `7d`, `30m`) to speed up large accumulating outboxes; cannot be combined with `mirror_delete` |
 | **Variable** | `TARGET_SUBDIR` | Optional | Default repo subfolder (e.g. `inbox/gemini/pending`); falls back to `inbox/gdrive` |
 | **Secret** | `GDRIVE_SA_JSON` | Required | Read-only Google Cloud Service Account JSON key |
 | **Secret** | `GDRIVE_FOLDER_ID` | Required | Target Google Drive subfolder ID (33 chars) |
@@ -112,6 +114,7 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 - **Secret name rejected in browser UI**: Browser auto-translation or stray spaces/colons break the Name field. Turn off translation and type `GDRIVE_FOLDER_ID` / `GDRIVE_SA_JSON` manually, or use the `gh secret set` CLI commands in Step 4.
 - **Green run with `Staged 0 file(s)`**: Check that the Service Account email (`@...iam.gserviceaccount.com`) is listed under **Share**, verify `GDRIVE_FOLDER_ID` is the subfolder ID (not parent), and confirm files appear in Google Drive Web. To inspect visible filenames temporarily, set `debug_listing` to `true` and re-run.
 - **Reuse across multiple repos**: Share the parent `GitHub_Outbox` folder once with the same Service Account email (Viewer), then reuse the same workflow file and `gh secret set` commands on any new repo (no need for a second GCP project).
+- **Slow download phase (> 60s)**: Archive already-delivered old bundles/ZIPs out of `GitHub_Outbox/<repo>/`, or pass `max_age` (e.g. `24h` or `7d`) on `workflow_dispatch`.
 - **Security / size / case guardrails**: Files matching sensitive names (`.env*`, `*.pem`, `*.key`, `auth.json`, `*secret*`, `*token*`, `*credential*`), token-like content regexes, > 95 MB size, `.git`/`.github` inside archives, or Windows case collisions fail loudly with a `::error::` list.
 - **Exporting Google Docs as Markdown**: The workflow already pins `rclone v1.76.1` (SHA256-verified), which supports `.md` export. To switch from the default `docx,xlsx,pptx,pdf`, edit `--drive-export-formats` to `md,csv,pptx,pdf`.
 - **Verified results**:

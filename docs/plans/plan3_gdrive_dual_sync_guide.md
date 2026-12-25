@@ -105,7 +105,8 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 1. 将 [scripts/sync_gdrive_bridge_example.ps1](../../scripts/sync_gdrive_bridge_example.ps1) 中的桥接片段粘贴到你本机 `sync.ps1` 的 `git add / commit / push` 之前（注意 **`sync.ps1` 必须保持 UTF-8 with BOM 编码**）。
 2. 脚本已自动兼容中文界面（`G:\我的云端硬盘\GitHub_Outbox`）与英文界面（`G:\My Drive\GitHub_Outbox`），以及路径中的 `[12]` 方括号（统一使用 `-LiteralPath`）。
 3. **离线容错**：如果某天没启动 Google Drive 桌面版（`G:` 盘未挂载），脚本会打印黄色提示并**跳过云盘桥接，继续正常推送你本机已有的 Git 修改**，不会中断日常本机同步。
-4. 建议在 Google Drive 桌面端偏好设置中将**本地缓存目录迁到机械盘/大空间盘**（如 `X:\GoogleDriveLocalCache`），既避免占用 C 盘空间，也能让 Windows「此电脑」里的 `G:` 盘正确显示你的云端总容量（例如 `5.00 TB` 而非被 C 盘容量截断）。
+4. **两条通道对 `.zip` 的行为差异（重要）**：**通道一（GitHub Actions）**默认会自动安全解压 `.zip` 并跳过原压缩包；**通道二（本机 `robocopy` 桥接）**会**原样拷贝 `.zip`** 到本地仓库（不会自动解压）。如需避免把大压缩包误提交进 Git，请先在云盘手动解压或只对通道二走普通散文件。
+5. 建议在 Google Drive 桌面端偏好设置中将**本地缓存目录迁到机械盘/大空间盘**（如 `X:\GoogleDriveLocalCache`），既避免占用 C 盘空间，也能让 Windows「此电脑」里的 `G:` 盘正确显示你的云端总容量（例如 `5.00 TB` 而非被 C 盘容量截断）。
 
 ---
 
@@ -118,7 +119,8 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 | **Input** | `export_google_docs` | `false` | 是否导出原生 Google 文档/表格/幻灯片（`docx/xlsx/pptx/pdf`） |
 | **Input** | `commit_message` | `""`（空） | 自定义 Commit 说明；留空则生成带 UTC 时间戳的默认信息 |
 | **Input** | `debug_listing` | `false` | 仅排障用：是否打印中转目录完整文件名（默认只打印数量与总大小，保护公开仓库隐私） |
-| **Input** | `mirror_delete` | `false` | **【高危】** 默认不带 `--delete` 防误删；仅在非根目录且显式开启时镜像删除多余文件（并先输出待删数量） |
+| **Input** | `mirror_delete` | `false` | **【高危】** 默认不带 `--delete` 防误删；仅在非根目录、未设 `max_age` 且 `STAGED_COUNT > 0` 时允许镜像删除多余文件（并先输出待删数量） |
+| **Input** | `max_age` | `""`（空） | 可选：仅拉取最近一段时间修改的文件（如 `24h`、`7d`、`30m`），用于给文件越攒越多的中转目录提速；**不可与 `mirror_delete` 同时开启** |
 | **Variable** | `TARGET_SUBDIR` | 可选 | 仓库级默认落盘子目录（如 `inbox/gemini/待交付`）；未设则兜底 `inbox/gdrive` |
 | **Secret** | `GDRIVE_SA_JSON` | 必填 | 只读 Google Cloud Service Account 密钥 JSON 全文 |
 | **Secret** | `GDRIVE_FOLDER_ID` | 必填 | Google Drive 目标子文件夹 ID（33 位字符） |
@@ -139,6 +141,7 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
   4. 默认日志仅打印数量与总大小（保护公开仓库隐私）；如需排查可见文件名，请临时把输入项 `debug_listing` 勾选为 `true` 再重跑。
 - **多个仓库想复用云端直推**：不用新建 Google Cloud 项目或服务账号——直接把父级 `GitHub_Outbox` 文件夹共享给同一个服务账号邮箱一次（查看者），之后给新仓库放同一份 `.github/workflows/sync-from-gdrive.yml` 并写入 `GDRIVE_FOLDER_ID` / `GDRIVE_SA_JSON`（可选 `TARGET_SUBDIR`）即可。
 - **Workflow 报 `[SENSITIVE_NAME:...]` / `[SUSPECTED_SECRET]` / `[CASE_COLLISION...]` / `[SIZE>95MB]`**：安全或 Windows 大小写防撞拦截已生效，按报错路径回 Google Drive 中转目录排查后重新触发。
+- **运行变慢（下载阶段超过 60 秒）**：说明 `GitHub_Outbox/<仓库名>/` 里堆积的历史文件或压缩包较多；建议把已交付确认的旧包移到归档文件夹，或触发工作流时临时填写 `max_age`（如 `24h` / `7d`）只拉取近期更新。
 - **开启 `export_google_docs` 导出 Google 文档为 `.md`**：当前 Workflow 已固定使用支持 Markdown 导出的 `rclone v1.76.1`（并做 SHA256 校验，不再走 `apt-get`）；默认导出格式为兼容性最好的 `docx,xlsx,pptx,pdf`，如需导出 `.md`，直接把 Workflow 中的 `--drive-export-formats` 改为 `md,csv,pptx,pdf` 即可。
 - **本机提示未检测到 `G:` 盘**：启动 Google Drive 桌面版待 `G:` 盘挂载后再跑一次即可；期间本机仓库未被修改。
 
