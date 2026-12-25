@@ -92,6 +92,16 @@ All three plans are **free within official free tiers**, **support Private repos
     - **Rotate static Service Account keys**: Rotate the JSON key manually every ~6 months and delete the old key in Google Cloud.
     - **Keep GitHub Actions notifications enabled**: If you close the mobile app right after tapping **Run workflow**, notifications alert you if guardrails block a run.
     - **OAuth App scope awareness**: Plan 2's OAuth `repo` scope covers all writable repos on your account (including private ones), so always require checklist confirmation before writes.
+12. **【Common Trap】Clicking "Re-run" on an old failed run still fails after fixing the workflow**:
+    - **Why**: GitHub Actions' **Re-run / Re-run failed jobs** always re-executes the **old workflow YAML snapshot** from when that run was created—it does **not** pick up later commits to `sync-from-gdrive.yml`.
+    - **Fix**: After editing the workflow, return to **Actions → `Sync from Google Drive`** and click the top **Run workflow** button to start a fresh run (ignore old red history entries).
+13. **"Enable debug logging" does not bypass guardrails**:
+    - GitHub's **Enable debug logging** only adds system `##[debug]` traces; the workflow's `debug_listing=true` input only lists visible filenames. Neither disables secret/size/case checks—fix the flagged file first before running again.
+14. **Synthetic fake tokens inside test files tripping `[SUSPECTED_SECRET]`**:
+    - First confirm the flagged line is genuinely a fake test fixture (if real, **revoke immediately**).
+    - Next check whether the folder has a **SHA256 manifest** locking that file's hash:
+      - No manifest lock: replace the literal with dynamic concatenation (e.g. `"ghp" + "_" + ...`).
+      - Manifest-locked (must not alter the sealed package): add an **exact-SHA256 single-file exemption** only in that target repo's workflow (a 1-byte edit invalidates it)—never weaken the generic template rules.
 
 ---
 

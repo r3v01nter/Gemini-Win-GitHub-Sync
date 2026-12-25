@@ -63,7 +63,7 @@
 - **必须写明截图安全边界**：
   - ✅ **可以截图发给 AI**：GitHub 仓库主页/设置入口页、Google Drive 文件夹列表、无密钥的报错提示。
   - ❌ **严禁截图或粘贴给 AI**：`Client Secret`、Fine-grained PAT、Service Account `.json` 密钥内容、个人账号密码、身份证/账单等隐私文件。
-- **主动帮用户盯高频呆错**：方案二必须走 OAuth App（无 PAT 框）；方案三核对 `GDRIVE_FOLDER_ID` 为**子文件夹** ID、共享列表加的是 `@...iam.gserviceaccount.com` 服务账号邮箱而非个人 Gmail、关闭浏览器自动翻译防 Secret 名称报错；Windows `[ ]` 路径统一用 `-LiteralPath`，`.ps1` 统一保存为 **UTF-8 with BOM**。
+- **主动帮用户盯高频呆错**：方案二必须走 OAuth App（无 PAT 框）；方案三核对 `GDRIVE_FOLDER_ID` 为**子文件夹** ID、共享列表加的是 `@...iam.gserviceaccount.com` 服务账号邮箱而非个人 Gmail、关闭浏览器自动翻译防 Secret 名称报错；**修改 Workflow 后必须提醒用户点顶部的「Run workflow / 运行工作流」新开一次（严禁让用户在旧红标里点 Re-run，因为 Re-run 只会跑旧版 YAML）；「Enable debug logging」也不会跳过安全拦截**；命中测试文件 `[SUSPECTED_SECRET]` 时先确认是假串并排查是否有 SHA256 清单锁定，再决定动态拼接还是做单仓库精确 SHA256 豁免；Windows `[ ]` 路径统一用 `-LiteralPath`（PS 5.1 相对路径改用绝对路径 `.NET [System.IO.File]::Exists`），`.ps1` 统一保存为 **UTF-8 with BOM**。
 
 ### 通用 3 项收尾门禁
 1. **Pre-flight Gate（只读门禁检查）**：同步前先查环境/凭据/工具与目录可见性。

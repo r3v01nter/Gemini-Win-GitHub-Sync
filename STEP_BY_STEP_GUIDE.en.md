@@ -159,6 +159,7 @@ This guide is written for **both non-technical Windows users** and **AI Agents c
   2. **Trigger once manually**: Open the **GitHub Mobile App** (or visit `https://github.com/<user>/<repo>/actions`) → open **`Sync from Google Drive`** → tap **`Run workflow`** → confirm.
   3. **Close the app right away**: **Do not tap Cancel inside the run.** You can immediately switch away or close the app—GitHub's cloud runner finishes in ~20–30 seconds and turns green `✓` even when your PC is powered off.
 - *(Optional hands-off mode: uncomment the `schedule` block in `.github/workflows/sync-from-gdrive.yml`—**the example defaults to hourly `0 * * * *`**, or change it to every 3 hours `0 */3 * * *`.)*
+- *(Common trap: after editing a workflow, **do NOT click "Re-run" inside an old red run**—it always uses the old YAML snapshot. Always click the top **Run workflow** button for a fresh run! "Enable debug logging" also never bypasses secret guardrails. See [`SETUP_LESSONS_AND_FAQ.en.md`](./SETUP_LESSONS_AND_FAQ.en.md) section 4, items 12–14.)*
 - *(Screenshot safety: non-secret UI pages and folder lists are fine to screenshot for AI help; **never screenshot `Client Secret`, PATs, JSON key files, passwords, or personal IDs/invoices**.)*
 
 ---
