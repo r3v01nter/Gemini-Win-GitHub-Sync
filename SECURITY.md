@@ -20,3 +20,8 @@
 - **`mcp-server-git` `ext::` 令牌泄露漏洞**（2026-12-18 发布的 MCP 参考服务器 `v2.9.0` 修复，影响 2026.11.4–2026.12.11 版本）：**本仓库三套方案均不使用本地 `mcp-server-git`**（分别使用 `git.exe` + `gh`、GitHub 官方远程 MCP `https://api.githubcopilot.com/mcp/`、以及 GitHub Actions + `rclone`），因此**不受该漏洞影响**。
 - **私有仓库边界 / Private Repo Scope**：GitHub 私有仓库仍可被协作者与你本人授权的 OAuth/GitHub App 访问；请定期审查授权列表并仅授予最小权限。
 - **自动化扫描局限**：`sync.ps1` 与 `sync-from-gdrive.yml` 的正则仅覆盖高置信度密钥特征，**无法识别身份证、账单或个人隐私照片**，上传前仍需人工确认清单。
+
+## 4. 安全响应流程 / Response Process
+
+- 本项目由个人维护，无商业 SLA；收到报告后按「确认可复现 → 修补模板与 CI 回归用例 → 发布说明与变更提交」流程尽快处理。
+- 涉及第三方平台（Google / GitHub）漏洞或授权变更时，以对应官方安全公告与文档为准。

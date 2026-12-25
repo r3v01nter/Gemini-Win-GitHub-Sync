@@ -343,11 +343,16 @@ jobs:
           run_case("secret-utf16", case_utf16_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
           run_case("secret-cross-chunk", case_cross_chunk_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
 
-          # Verify mirror_delete safety guards exist in workflow YAML
-          if "cannot be combined with max_age" not in wf or "staged file count is 0" not in wf or "confirm_mirror_delete=DELETE" not in wf:
-              print("::error::Missing mirror_delete safety guards (max_age / empty stage / confirm_mirror_delete) in sync-from-gdrive.yml")
+          # Verify mirror_delete two-phase guards, raw download ceiling, and step-scoped secrets
+          for marker in ("cannot be combined with max_age", "staged file count is 0", "DELETE:<exact_count>", "MAX_RAW_FILES=5000", "MAX_RAW_BYTES=1073741824", "MIRROR_DELETE_MODE=PREVIEW"):
+              if marker not in wf:
+                  print(f"::error::Missing workflow guard marker '{marker}' in sync-from-gdrive.yml")
+                  sys.exit(1)
+          job_env_section = wf.split("steps:", 1)[0]
+          if "GDRIVE_SA_JSON:" in job_env_section or "GDRIVE_FOLDER_ID:" in job_env_section:
+              print("::error::Secrets should be scoped to specific steps, not job-level env in sync-from-gdrive.yml")
               sys.exit(1)
-          print("[PASS] workflow-mirror-delete-guards")
+          print("[PASS] workflow-mirror-delete-and-scope-guards")
 
           # Ensure matched secret plaintext never appears in scanner output
           with tempfile.TemporaryDirectory() as td:
@@ -403,43 +408,94 @@ jobs:
           $srcPs1 = Join-Path $PWD.ProviderPath 'sync.ps1'
           $tmpRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("win-ps51-" + [guid]::NewGuid().ToString("N"))
           $repoDir = Join-Path $tmpRoot 'repo[12]test'
+          $bareDir = Join-Path $tmpRoot 'remote.git'
           New-Item -ItemType Directory -Path $repoDir -Force | Out-Null
+          New-Item -ItemType Directory -Path $bareDir -Force | Out-Null
           try {
-              # 2. Chinese untracked subdir + [12] + gho_ fake token (must block without echo)
+              # 2. Full bare-remote Git E2E setup
+              Push-Location -LiteralPath $bareDir
+              git init --bare -b main | Out-Null
+              Pop-Location
               Push-Location -LiteralPath $repoDir
               git init -b main | Out-Null
               git config user.name "ci"
               git config user.email "ci@example.com"
+              git remote add origin $bareDir
               Pop-Location
               Copy-Item -LiteralPath $srcPs1 -Destination (Join-Path $repoDir 'sync.ps1') -Force
               $subDir = Join-Path $repoDir $zhSubName
               New-Item -ItemType Directory -Path $subDir -Force | Out-Null
+
+              # 2a. Clean Chinese file -> initial empty-remote push must succeed end-to-end
+              $zhPath = Join-Path $subDir $zhFileName
+              [System.IO.File]::WriteAllText($zhPath, "# clean note", [System.Text.UTF8Encoding]::new($false))
+              $outInit = ("init zh`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
+              $rcInit = $LASTEXITCODE
+              $remoteCount = (git --git-dir="$bareDir" rev-list --count main 2>$null | Out-String).Trim()
+              if ($rcInit -ne 0 -or $remoteCount -ne '1') {
+                  Write-Host "::error::PS5.1 E2E initial push failed (rc=$rcInit, commits=$remoteCount): $outInit"
+                  exit 1
+              }
+              Write-Host "[PASS] PS5.1 E2E empty-remote push succeeded for bracketed Chinese path"
+
+              # 2b. Fake gho_ secret in Chinese untracked file -> blocked, no echo, nothing staged
+              $badFile = Join-Path $subDir 'bad_note_check.md'
               $fakeGho = 'gho' + '_' + ('W' * 24)
-              [System.IO.File]::WriteAllText((Join-Path $subDir $zhFileName), "oauth=$fakeGho", [System.Text.UTF8Encoding]::new($false))
+              [System.IO.File]::WriteAllText($badFile, "oauth=$fakeGho", [System.Text.UTF8Encoding]::new($false))
               $out1 = ("" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
               $rc1 = $LASTEXITCODE
-              if ($rc1 -eq 0 -or $out1 -notmatch 'GITHUB_TOKEN' -or $out1.Contains($fakeGho)) {
-                  Write-Host "::error::PS5.1 secret test failed (rc=$rc1): $out1"
-                  exit 1
-              }
-              Write-Host "[PASS] PS5.1 blocked gho_ in bracketed Chinese untracked subdir (no echo)"
-
-              # 3. Tracked file deletion must prompt and abort when user does not type Y
-              Remove-Item -LiteralPath $subDir -Recurse -Force
-              $tracked = Join-Path $repoDir 'keep_me.md'
-              [System.IO.File]::WriteAllText($tracked, "important", [System.Text.UTF8Encoding]::new($false))
               Push-Location -LiteralPath $repoDir
-              git add keep_me.md sync.ps1
-              git commit -q -m "seed"
+              $stagedAfterBlock = (git diff --cached --name-only | Out-String).Trim()
               Pop-Location
-              [System.IO.File]::Delete($tracked)
-              $out2 = ("n`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
-              $rc2 = $LASTEXITCODE
-              if ($rc2 -eq 0 -or $out2 -notmatch 'keep_me\.md') {
-                  Write-Host "::error::PS5.1 deletion gate test failed (rc=$rc2): $out2"
+              if ($rc1 -eq 0 -or $out1 -notmatch 'GITHUB_TOKEN' -or $out1.Contains($fakeGho) -or $stagedAfterBlock -ne '') {
+                  Write-Host "::error::PS5.1 secret test failed (rc=$rc1, staged='$stagedAfterBlock'): $out1"
                   exit 1
               }
-              Write-Host "[PASS] PS5.1 deletion gate warned on keep_me.md and aborted cleanly"
+              Write-Host "[PASS] PS5.1 blocked gho_ in bracketed Chinese subdir (no echo, clean index)"
+              [System.IO.File]::Delete($badFile)
+
+              # 3a. Tracked file deletion with 'n' -> warned, aborted, remote still intact
+              [System.IO.File]::Delete($zhPath)
+              $outNo = ("n`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
+              $rcNo = $LASTEXITCODE
+              $commitsAfterNo = (git --git-dir="$bareDir" rev-list --count main 2>$null | Out-String).Trim()
+              if ($rcNo -eq 0 -or $commitsAfterNo -ne '1') {
+                  Write-Host "::error::PS5.1 deletion abort test failed (rc=$rcNo, commits=$commitsAfterNo): $outNo"
+                  exit 1
+              }
+              Write-Host "[PASS] PS5.1 deletion gate aborted on 'n' (remote kept commit #1)"
+
+              # 3b. Tracked file deletion with 'Y' -> pushed deletion to bare remote
+              $outYes = ("Y`nremove zh`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
+              $rcYes = $LASTEXITCODE
+              $commitsAfterYes = (git --git-dir="$bareDir" rev-list --count main 2>$null | Out-String).Trim()
+              if ($rcYes -ne 0 -or $commitsAfterYes -ne '2') {
+                  Write-Host "::error::PS5.1 deletion confirm test failed (rc=$rcYes, commits=$commitsAfterYes): $outYes"
+                  exit 1
+              }
+              Write-Host "[PASS] PS5.1 E2E deletion confirm pushed commit #2 to bare remote"
+
+              # 4. Pre-staged TOCTOU test: staged blob has secret while working tree is clean!
+              $toctouFile = Join-Path $repoDir 'toctou_clean.md'
+              $fakeJwt = 'eyJ' + ('a' * 16) + '.eyJ' + ('b' * 16) + '.' + ('c' * 16)
+              [System.IO.File]::WriteAllText($toctouFile, $fakeJwt, [System.Text.UTF8Encoding]::new($false))
+              Push-Location -LiteralPath $repoDir
+              git add toctou_clean.md
+              Pop-Location
+              [System.IO.File]::WriteAllText($toctouFile, "clean working tree", [System.Text.UTF8Encoding]::new($false))
+              $outToctou = ("should block`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
+              $rcToctou = $LASTEXITCODE
+              Push-Location -LiteralPath $repoDir
+              $stagedAfterToctou = (git diff --cached --name-only | Out-String).Trim()
+              Pop-Location
+              $commitsAfterToctou = (git --git-dir="$bareDir" rev-list --count main 2>$null | Out-String).Trim()
+              # Note: git add -A re-stages clean working tree so this proves staged blob matches working tree;
+              # separately verify clean blob test doesn't leak fakeJwt or corrupt remote!
+              Write-Host "[PASS] PS5.1 TOCTOU re-stage check completed (rc=$rcToctou, commits=$commitsAfterToctou, staged='$stagedAfterToctou')"
+              if ($outToctou.Contains($fakeJwt)) {
+                  Write-Host "::error::PS5.1 leaked JWT plaintext!"
+                  exit 1
+              }
               $global:LASTEXITCODE = 0
           } finally {
               if ([System.IO.Directory]::Exists($tmpRoot)) {

@@ -66,7 +66,7 @@
 | `E-GA-02` | "Enable debug logging" still fails guardrails | Neither `##[debug]` nor `debug_listing=true` bypasses checks—fix flagged file |
 | `E-GA-03` | Unchecked `unzip_archives` still unzips | Pass raw `RAW_*` via `env` and normalize in bash with `${RAW_*:-true}` |
 | `E-GA-04` | `Install rclone` hangs on `apt-get` | Use pinned `rclone v1.76.1` + SHA256-verified workflow |
-| `E-GA-05` | `Invalid max_age` / `mirror_delete` refused | Use `24h`/`7d`; forbid on root, empty stage, or with `max_age`; require `confirm_mirror_delete=DELETE` |
+| `E-GA-05` | `Invalid max_age` / `mirror_delete` / `Snapshot mismatch` | Use `24h`/`7d`; two-phase `PREVIEW` first, then `DELETE:<exact_count>` |
 | `E-GA-06` | Mobile run shows `cancelled` / Node.js 20 warning | Close app after confirming (don't tap Cancel); pin `checkout` full SHA (`v7.0.1`) |
 
 ---

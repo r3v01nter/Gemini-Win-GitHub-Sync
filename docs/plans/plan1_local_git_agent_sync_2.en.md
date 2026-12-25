@@ -83,6 +83,7 @@ If the user sends this document without filling in the required parameters (loca
    - **Deletion confirmation gate**: When tracked files are deleted locally (`$xy -match 'D'`), list all deleted paths and require typing `Y` before proceeding (default abort) so accidental local deletes do not silently wipe remote files.
    - Prompt for optional commit message (default `sync: yyyy-MM-dd HH:mm:ss`).
    - Check `git ls-remote --heads origin <branch>` first: if remote branch exists, run `git pull --rebase --autostash origin <branch>` (print `git rebase --continue` / `--abort` on conflict); if empty remote, skip pull.
+   - **Post-staging TOCTOU check**: After `git add -A` and before `git commit`, re-verify the **actual staged index** (`git -c core.quotepath=false diff --cached --name-status`, `git cat-file -s ":<path>"`, and `git cat-file -p ":<path>"`) for case collisions, sensitive names, >95 MB, secret contents, and unapproved deletions; run `git reset --quiet` and abort on any violation.
    - Commit and push with `git push -u origin <branch>` without `--force`, checking `$LASTEXITCODE` at every step.
 2. `sync.bat`: `@echo off`, `chcp 65001 >nul`, `powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0sync.ps1"`, `pause`.
 

@@ -66,8 +66,10 @@
 
 ### 方案二：Windows 版 Gemini 桌面端 Task + GitHub 官方远程 MCP
 
-> **定位**：**对话式 AI 仓库管家（实验性 / 依赖客户端版本与地区）**，用自然语言让你在 Gemini 窗口里读写本地文件并直接操控 GitHub。  
-> **状态说明**：已在个人 Windows 10/11 正式版环境实测跑通 OAuth 连接 46 项工具；但截至 2026 年 12 月，Google 官方自定义 MCP 帮助页（`support.google.com/gemini/answer/17209137`）主要标注网页版与手机版，尚未承诺所有 Windows 客户端/地区均开放一致入口。无法复现时请改用**方案一或方案三**。
+> **定位**：**对话式 AI 仓库管家（实验性）**，用自然语言让你在 Gemini 窗口里读写本地文件并直接操控 GitHub。  
+> **官方边界拆解（截至 2026 年 12 月）**：
+> - **Windows 本地文件夹能力**：Google 官方已明确支持（Windows 10/11 18+ 个人账号，排除 EEA/英国/瑞士/尼日利亚与 Workspace）。
+> - **桌面端自定义 MCP 接入能力**：个人 Windows 环境已实测跑通 46 项工具，但 Google 官方自定义 MCP 帮助页（`support.google.com/gemini/answer/17209137`）目前仍标注网页版与手机版，**官方文档尚未明确覆盖桌面端**。无法复现时请改用**方案一或方案三**。
 
 - **对应文档**：[`docs/plans/plan2_gemini_desktop_task_github_mcp_1.md`](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md)（真实 OAuth 配置步骤见 [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md)）
 - **能做什么**：在 Windows 版 Gemini 桌面端对话窗里，读取你授权挂载的本地文件夹、把整理好的内容**直接提交到 GitHub**、读取远端仓库、**自己整理文档与修复链接**、创建分支、发起 PR、管理 Issue。
@@ -87,7 +89,8 @@
 
 - **对应文档与模板**：[`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md)、[`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml)、[`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **工作流关键参数速查**（完整说明与排障见方案三文档）：
-  - **Inputs**：`target_subdir`（默认兜底 `inbox/gdrive`，填 `.` / `ROOT` 才允许根目录）、`unzip_archives`（默认 `true`）、`export_google_docs`（默认 `false`）、`commit_message`（可选）、`debug_listing`（默认 `false`，不打印文件名）、`mirror_delete`（默认 `false`，仅非根目录、未设 `max_age` 且非空拉取时允许 `--delete`）、`confirm_mirror_delete`（仅 `mirror_delete=true` 时必填 `DELETE`）、`max_age`（可选，如 `24h` / `7d`，加速大中转目录）。
+  - **Inputs**：`target_subdir`（默认兜底 `inbox/gdrive`，填 `.` / `ROOT` 才允许根目录）、`unzip_archives`（默认 `true`）、`export_google_docs`（默认 `false`）、`commit_message`（可选）、`debug_listing`（默认 `false`，不打印文件名）、`mirror_delete`（默认 `false`，仅非根目录、未设 `max_age` 且非空拉取时允许）、`confirm_mirror_delete`（两阶段确认：留空/`PREVIEW` 仅预览；填 `DELETE:<精确数量>` 才执行）、`max_age`（可选，如 `24h` / `7d`，加速大中转目录）。
+  - **下载上限与密钥作用域**：原始拉取上限 **`5,000` 个文件 / `1 GiB`**（拉取前检查）；密钥仅注入校验与下载两个 step。
   - **Variable / Secrets**：`TARGET_SUBDIR`（仓库默认目录）、`GDRIVE_SA_JSON`、`GDRIVE_FOLDER_ID`。
   - **默认语义**：**不删除**远端已有文件，日志与 Actions Summary **不输出**文件清单和凭据。
 - **能做什么**：Gemini 只管把成品（散文件、文件夹或 `.zip` 压缩包）存进 Google Drive 的 `GitHub_Outbox/<仓库名>/`；之后无论电脑是否开机，都能在**手机 GitHub App / 浏览器点 `Run workflow`** 由 GitHub Actions + `rclone` 自动拉取（可安全解压 `.zip`、防路径穿越/敏感文件/大小写撞名）并原生 `git push`；电脑开机时也可用本机 `robocopy` 桥接脚本单向增量同步到本地独立 Git 仓库。

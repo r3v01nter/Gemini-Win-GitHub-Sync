@@ -66,8 +66,10 @@ To avoid confusion, **Plan 1**, **Plan 2**, and **Plan 3** are described separat
 
 ### Plan 2: Windows Gemini Desktop Task + GitHub Official Remote MCP
 
-> **Role**: A **conversational AI repository manager (Experimental / version & region dependent)** — use plain language in Gemini Desktop to read/write local files and manage GitHub.  
-> **Status note**: Verified working on a personal Windows 10/11 setup (46 GitHub MCP tools via OAuth App); however, as of Dec 2026 Google's official custom MCP Help page (`support.google.com/gemini/answer/17209137`) primarily documents Web/Mobile rather than guaranteeing Windows Desktop parity across all regions and versions. Use **Plan 1 or Plan 3** if unavailable on your client.
+> **Role**: A **conversational AI repository manager (Experimental)** — use plain language in Gemini Desktop to read/write local files and manage GitHub.  
+> **Official support split (Dec 2026)**:
+> - **Windows local folders**: Explicitly supported by Google (Windows 10/11 personal 18+ accounts; excludes EEA/UK/Switzerland/Nigeria & Workspace).
+> - **Desktop custom MCP connector**: Verified working on a personal Windows setup (46 GitHub MCP tools via OAuth App), but Google's official custom MCP Help page (`support.google.com/gemini/answer/17209137`) still lists Web/Mobile and **does not explicitly document Windows Desktop yet**. Fall back to **Plan 1 or Plan 3** if unavailable.
 
 - **Document**: [`docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md`](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md) ([中文](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md); see [`SETUP_LESSONS_AND_FAQ.en.md`](./SETUP_LESSONS_AND_FAQ.en.md) for verified OAuth steps)
 - **What it handles**: Reading your connected local folder, pushing polished plain-text/Markdown directly to GitHub, reading remote repos, **organizing docs and fixing links**, creating branches, opening PRs, and managing Issues.
@@ -87,7 +89,8 @@ To avoid confusion, **Plan 1**, **Plan 2**, and **Plan 3** are described separat
 
 - **Guide & Templates**: [`docs/plans/plan3_gdrive_dual_sync_guide.en.md`](./docs/plans/plan3_gdrive_dual_sync_guide.en.md) ([中文](./docs/plans/plan3_gdrive_dual_sync_guide.md)), [`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml), [`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **Key Workflow Parameters** (full table & troubleshooting in Plan 3 guide):
-  - **Inputs**: `target_subdir` (defaults to `inbox/gdrive`; pass `.` or `ROOT` for repo root), `unzip_archives` (`true`), `export_google_docs` (`false`), `commit_message` (optional), `debug_listing` (`false`, hides filenames), `mirror_delete` (`false`, non-root only, no `max_age`, non-empty stage), `confirm_mirror_delete` (must be `DELETE` when `mirror_delete=true`), `max_age` (optional, e.g. `24h` / `7d`, speeds up large outboxes).
+  - **Inputs**: `target_subdir` (defaults to `inbox/gdrive`; pass `.` or `ROOT` for repo root), `unzip_archives` (`true`), `export_google_docs` (`false`), `commit_message` (optional), `debug_listing` (`false`, hides filenames), `mirror_delete` (`false`, non-root only, no `max_age`, non-empty stage), `confirm_mirror_delete` (two-phase: empty/`PREVIEW` runs dry-run; `DELETE:<exact_count>` executes), `max_age` (optional, e.g. `24h` / `7d`, speeds up large outboxes).
+  - **Caps & secret scope**: Raw download capped at **`5,000` files / `1 GiB`** before pulling; secrets injected only into the Validate & Pull steps.
   - **Variable / Secrets**: `TARGET_SUBDIR`, `GDRIVE_SA_JSON`, `GDRIVE_FOLDER_ID`.
   - **Default semantics**: **Non-destructive** (no `--delete`); logs & Actions Summary never print filenames or credentials.
 - **What it handles**: Save Gemini outputs (loose files, folders, or `.zip` archives) into `GitHub_Outbox/<repo>/` on Google Drive; then tap **Run workflow** in the GitHub Mobile App / browser to pull via GitHub Actions + `rclone` (safe `.zip` extraction, zip-bomb/secret/case-collision guards) and push natively—even when your PC is off. On Windows, you can also bridge `G:` Drive → a separate local Git repo via `robocopy`.
