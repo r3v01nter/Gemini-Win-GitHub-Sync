@@ -138,6 +138,8 @@ Gemini-Win-GitHub-Sync/
 │   ├── assets/                         # Redacted SVG diagrams (no real emails/secrets)
 │   │   ├── plan1_git_gh_sync_flow.svg
 │   │   └── plan3_gdrive_share_diagram.svg
+│   ├── troubleshooting/                # Token-saving error lookup library (keyword → cause → fix)
+│   │   └── ERROR_INDEX.md / .en.md
 │   ├── plans/                          # Primary guides for Plans 1, 2 & 3 (.md + .en.md)
 │   │   ├── plan1_local_git_agent_sync_2.md / .en.md
 │   │   ├── plan2_gemini_desktop_task_github_mcp_1.md / .en.md
@@ -162,7 +164,8 @@ To help AI Agents locate the exact file immediately without wasting tokens scann
 | [./STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md) | **English Beginner Step-by-Step Guide** (1-to-1 mirror of the Chinese guide) | **English beginners**; Agent coaching |
 | [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent Guide**: token-saving read routing, recommendation rubric, manual coaching protocol, and safety guardrails | **Required for AI Agents** (optional for humans) |
 | [./SECURITY.md](./SECURITY.md) | **Security Policy**: leak revocation checklist, reporting guidance, and `mcp-server-git` advisory verification | Security review / suspected leaks |
-| [./SETUP_LESSONS_AND_FAQ.en.md](./SETUP_LESSONS_AND_FAQ.en.md) / [ZH](./SETUP_LESSONS_AND_FAQ.md) | **Hands-On Lessons & FAQ (EN/ZH)**: PowerShell BOM & bracket paths, sparse-checkout, OAuth MCP setup, Plan 3 Service Account troubleshooting & case-collision fixes | Read when configuring or troubleshooting |
+| [./SETUP_LESSONS_AND_FAQ.en.md](./SETUP_LESSONS_AND_FAQ.en.md) / [ZH](./SETUP_LESSONS_AND_FAQ.md) | **Hands-On Lessons & FAQ (EN/ZH)**: PowerShell BOM & bracket paths, sparse-checkout, OAuth MCP setup, Plan 3 Service Account troubleshooting & case-collision fixes | Read when you need full background context |
+| [./docs/troubleshooting/ERROR_INDEX.en.md](./docs/troubleshooting/ERROR_INDEX.en.md) / [ZH](./docs/troubleshooting/ERROR_INDEX.md) | **Error Lookup Index (EN/ZH, Token-Saving AI Library)**: compact `keyword → root cause → 1-step fix` table across all 3 plans | **Check first on any error** (fast AI `grep`) |
 | [./docs/plans/plan1_local_git_agent_sync_2.en.md](./docs/plans/plan1_local_git_agent_sync_2.en.md) / [ZH](./docs/plans/plan1_local_git_agent_sync_2.md) | **Plan 1 Primary Guide & Task Spec (EN/ZH)**: local Git init, credential checks, and zero-quota `sync.bat` | Read **only** when the user picks Plan 1 |
 | [./docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md) / [ZH](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md) | **Plan 2 Primary Guide & Task Spec (EN/ZH)**: Windows Gemini Task + GitHub official MCP (OAuth) setup & upload | Read **only** when the user picks Plan 2 |
 | [./docs/plans/plan3_gdrive_dual_sync_guide.en.md](./docs/plans/plan3_gdrive_dual_sync_guide.en.md) / [ZH](./docs/plans/plan3_gdrive_dual_sync_guide.md) | **Plan 3 Primary Guide (EN/ZH)**: Google Drive staging + GitHub Actions / local `robocopy` dual-sync guide & FAQ | Read **only** when the user picks Plan 3 |

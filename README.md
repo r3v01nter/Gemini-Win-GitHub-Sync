@@ -138,6 +138,8 @@ Gemini-Win-GitHub-Sync/
 │   ├── assets/                         # 脱敏 SVG 示意图（无真实邮箱/密钥）
 │   │   ├── plan1_git_gh_sync_flow.svg
 │   │   └── plan3_gdrive_share_diagram.svg
+│   ├── troubleshooting/                # AI 省 Token 报错速查素材库（关键词 → 根因 → 一步修复）
+│   │   └── ERROR_INDEX.md / .en.md
 │   ├── plans/                          # 三套正式方案主文档（均含 .md 与 .en.md）
 │   │   ├── plan1_local_git_agent_sync_2.md / .en.md
 │   │   ├── plan2_gemini_desktop_task_github_mcp_1.md / .en.md
@@ -162,7 +164,8 @@ Gemini-Win-GitHub-Sync/
 | [./STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md) | **英文胎教级分步操作手册**（与中文版 1:1 对应） | 英文新手；英文带教必读 |
 | [./AGENT_GUIDE.md](./AGENT_GUIDE.md) | **AI Agent 专用导读**：省 Token 读取路由、推荐度话术、人机带教协议与安全红线 | **AI Agent 必读**（普通用户可跳过） |
 | [./SECURITY.md](./SECURITY.md) | **安全政策**：密钥泄露吊销流程、问题报告渠道与 `mcp-server-git` 漏洞排除说明 | 安全审查 / 发现疑似泄露时查看 |
-| [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) / [.en.md](./SETUP_LESSONS_AND_FAQ.en.md) | **实战避坑与 FAQ（中英文）**：PowerShell 编码与方括号路径、子目录稀疏检出、OAuth 接入 GitHub MCP、方案三 Service Account 排错与多方案防冲突 | 实操配置 MCP/云端直推或遇到报错时必看 |
+| [./SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md) / [.en.md](./SETUP_LESSONS_AND_FAQ.en.md) | **实战避坑与 FAQ（中英文）**：PowerShell 编码与方括号路径、子目录稀疏检出、OAuth 接入 GitHub MCP、方案三 Service Account 排错与多方案防冲突 | 需要完整背景原理时查看 |
+| [./docs/troubleshooting/ERROR_INDEX.md](./docs/troubleshooting/ERROR_INDEX.md) / [.en.md](./docs/troubleshooting/ERROR_INDEX.en.md) | **报错速查素材库（中英文，AI 省 Token 专用）**：按「报错关键词 → 根因 → 一步修复」汇总三方案全部高频报错 | **遇到报错首选**（Agent 精准 `grep` 省 Token） |
 | [./docs/plans/plan1_local_git_agent_sync_2.md](./docs/plans/plan1_local_git_agent_sync_2.md) / [.en.md](./docs/plans/plan1_local_git_agent_sync_2.en.md) | **方案一正式主文档与任务书（中英文）**：本地 Git 初始化、凭据校验与 `sync.bat` 零额度同步 | 仅在用户选择**方案一**时读取 |
 | [./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md) / [.en.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md) | **方案二正式主文档与任务书（中英文）**：Windows Gemini Task + GitHub 官方 MCP（OAuth）配置与上传 | 仅在用户选择**方案二**时读取 |
 | [./docs/plans/plan3_gdrive_dual_sync_guide.md](./docs/plans/plan3_gdrive_dual_sync_guide.md) / [.en.md](./docs/plans/plan3_gdrive_dual_sync_guide.en.md) | **方案三正式主文档（中英文）**：Google Drive 中转 + GitHub Actions / 本机 `robocopy` 双通道配置与避坑指南 | 仅在用户选择**方案三**（手机/云端直推）时读取 |

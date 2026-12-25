@@ -15,7 +15,8 @@
 | **用户选择方案一**（全类型文件 / 日常双击 `sync.bat` 零额度） | 仅读 [docs/plans/plan1_local_git_agent_sync_2.md](./docs/plans/plan1_local_git_agent_sync_2.md) | **跳过**其他方案文档与 `docs/archive/` |
 | **用户选择方案二**（在 Windows 版 Gemini 桌面端 Task 对话窗直传纯文本，消耗 Gemini 额度） | 仅读 [docs/plans/plan2_gemini_desktop_task_github_mcp_1.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md)（配置 MCP 弹窗时同步参考 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)） | **跳过**其他方案文档 |
 | **用户选择方案三**（Google Drive 5 TB 中转 + GitHub Actions 手机/云端直推，或本机 `robocopy` 桥接） | 仅读 [docs/plans/plan3_gdrive_dual_sync_guide.md](./docs/plans/plan3_gdrive_dual_sync_guide.md)（按需查看 [`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml) 与 [`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)） | **跳过**方案一/二文档与 `docs/archive/` |
-| **用户明确表示多套方案共存部署或遇到实操报错** | 按需读取 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)，按顺序逐套落地 | 不要在同一轮对话中混杂多套方案的配置指令 |
+| **用户贴来报错截图 / 日志（排查故障）** | **仅先读 [docs/troubleshooting/ERROR_INDEX.md](./docs/troubleshooting/ERROR_INDEX.md)**（英文用户读 [.en.md](./docs/troubleshooting/ERROR_INDEX.en.md)），用报错关键词精准命中即停 | **禁止**一上来通读全仓文档；仅当索引未命中时才打开 `SETUP_LESSONS_AND_FAQ.md` |
+| **用户明确表示多套方案共存部署或需要完整避坑背景** | 按需读取 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)，按顺序逐套落地 | 不要在同一轮对话中混杂多套方案的配置指令 |
 
 > **历史旧版忽略规则**：`docs/archive/plan1_local_git_agent_sync_1.md` 仅为早期历史归档，**严禁作为默认执行入口**，方案一一律以 `docs/plans/plan1_local_git_agent_sync_2.md` 为准。
 
