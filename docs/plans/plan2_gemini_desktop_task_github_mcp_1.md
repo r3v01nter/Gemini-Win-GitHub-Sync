@@ -4,7 +4,7 @@
 
 > **状态与官方边界拆解（截至 2026 年 12 月）**：
 > - **Windows 本地文件夹能力（官方明确支持）**：Google 官方已在 Windows 10/11 正式版支持 Task 模式连接本地文件夹（限 18+ 个人账号，排除 Workspace 与 EEA/英国/瑞士/尼日利亚）。
-> - **桌面端自定义 MCP 接入能力（实测功能，官方文档尚未明确覆盖）**：个人 Windows 环境已实测通过 OAuth 接入 46 项 GitHub MCP 工具；但 Google 自定义 MCP 帮助页（`https://support.google.com/gemini/answer/17209137`）目前仍标注网页版与手机版。若你的客户端未出现入口，请改用**方案一**或**方案三**。
+> - **桌面端自定义 MCP 接入能力（实测功能，官方文档尚未明确覆盖）**：个人 Windows 环境已实测通过 OAuth 接入 46 项 GitHub MCP 工具；但 Google 自定义 MCP 帮助页（`https://support.google.com/gemini/answer/17209137`）目前仍标注网页版与手机版。*(可复现证据待补齐：Gemini Desktop 具体版本号、Windows 版本、脱敏设置入口截图、OAuth 工具清单截图与代表性读写记录。)* 若你的客户端未出现入口，请改用**方案一**或**方案三**。
 
 > **选型提示**：本方案最适合**纯文本类文件**（Markdown、代码、JSON、CSV、笔记等，≤ 100 KB）的智能整理、小批量上传以及仓库日常维护（读库、建分支、提 PR、管 Issue）。如果你需要频繁批量同步几百个文件，或包含 PDF、Word、图片、压缩包等**二进制大文件**，请优先使用**方案一（本地 Git 零额度同步）**或**方案三（Google Drive 中转 + GitHub Actions）**，速度更稳且不易损坏文件。
 

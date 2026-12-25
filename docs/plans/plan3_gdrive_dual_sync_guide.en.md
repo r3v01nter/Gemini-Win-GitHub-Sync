@@ -98,8 +98,8 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 | **Input** | `export_google_docs` | `false` | Export native Google Docs/Sheets/Slides (`docx/xlsx/pptx/pdf`) |
 | **Input** | `commit_message` | `""` (empty) | Custom commit message (defaults to UTC timestamp) |
 | **Input** | `debug_listing` | `false` | Troubleshooting only: print full filenames in Drive outbox (default logs count & total size only) |
-| **Input** | `mirror_delete` | `false` | **Danger**: default never deletes; two-phase confirmation on non-root, non-empty targets without `max_age` |
-| **Input** | `confirm_mirror_delete` | `""` (empty) | Two-phase gate: empty/`PREVIEW` runs dry-run only; re-run with `DELETE:<exact_count>` (e.g. `DELETE:3`) to execute |
+| **Input** | `mirror_delete` | `false` | **Danger**: default never deletes; two-phase snapshot confirmation on non-root, non-empty targets without `max_age` |
+| **Input** | `confirm_mirror_delete` | `""` (empty) | Two-phase snapshot gate: empty/`PREVIEW` runs dry-run and writes full deletion list + hash to Actions Summary (visible to Actions viewers); re-run with `DELETE:<count>:<sha256_16>` to execute |
 | **Input** | `max_age` | `""` (empty) | Optional `rclone --max-age` filter (e.g. `24h`, `7d`, `30m`) to speed up large accumulating outboxes; cannot be combined with `mirror_delete` |
 | **Variable** | `TARGET_SUBDIR` | Optional | Default repo subfolder (e.g. `inbox/gemini/pending`); falls back to `inbox/gdrive` |
 | **Secret** | `GDRIVE_SA_JSON` | Required | Read-only Google Cloud Service Account JSON key |

@@ -66,7 +66,7 @@
 | `E-GA-02` | 勾「启用调试日志」仍报安全拦截 | `##[debug]` 和 `debug_listing=true` 都不跳过拦截，先修命中文件 |
 | `E-GA-03` | `unzip_archives` 取消勾选仍执行解压 | 改用 `env` 透传 `RAW_*` 并在 bash 里 `${RAW_*:-true}` 归一化 |
 | `E-GA-04` | `Install rclone` 卡死在 `apt-get` | 升级为固定 `rclone v1.76.1` + SHA256 校验版模板 |
-| `E-GA-05` | `Invalid max_age` / `mirror_delete` / `Snapshot mismatch` | 格式用 `24h`/`7d`；两阶段先 `PREVIEW`，再填 `DELETE:<精确数量>` |
+| `E-GA-05` | `Invalid max_age` / `mirror_delete` / `Snapshot mismatch` | 格式用 `24h`/`7d`；两阶段先 `PREVIEW` 看 Summary 清单与摘要，再填 `DELETE:<数量>:<16位SHA256>` |
 | `E-GA-06` | 手机触发变 `cancelled` / Node.js 20 警告 | 点完确认直接关 App 勿点取消；`checkout` 固定完整 SHA（v7.0.1） |
 
 ---

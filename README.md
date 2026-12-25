@@ -89,7 +89,7 @@
 
 - **对应文档与模板**：[`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md)、[`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml)、[`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
 - **工作流关键参数速查**（完整说明与排障见方案三文档）：
-  - **Inputs**：`target_subdir`（默认兜底 `inbox/gdrive`，填 `.` / `ROOT` 才允许根目录）、`unzip_archives`（默认 `true`）、`export_google_docs`（默认 `false`）、`commit_message`（可选）、`debug_listing`（默认 `false`，不打印文件名）、`mirror_delete`（默认 `false`，仅非根目录、未设 `max_age` 且非空拉取时允许）、`confirm_mirror_delete`（两阶段确认：留空/`PREVIEW` 仅预览；填 `DELETE:<精确数量>` 才执行）、`max_age`（可选，如 `24h` / `7d`，加速大中转目录）。
+  - **Inputs**：`target_subdir`（默认兜底 `inbox/gdrive`，填 `.` / `ROOT` 才允许根目录）、`unzip_archives`（默认 `true`）、`export_google_docs`（默认 `false`）、`commit_message`（可选）、`debug_listing`（默认 `false`，普通同步不打印文件名）、`mirror_delete`（默认 `false`，仅非根目录、未设 `max_age` 且非空拉取时可用）、`confirm_mirror_delete`（**两阶段快照确认**：留空/`PREVIEW` 仅 dry-run 并在 Actions Summary 展示完整待删清单及摘要；填 `DELETE:<数量>:<16位SHA256>` 且完全匹配才删除）、`max_age`（可选，如 `24h` / `7d`，加速大中转目录）。
   - **下载上限与密钥作用域**：原始拉取上限 **`5,000` 个文件 / `1 GiB`**（拉取前检查）；密钥仅注入校验与下载两个 step。
   - **Variable / Secrets**：`TARGET_SUBDIR`（仓库默认目录）、`GDRIVE_SA_JSON`、`GDRIVE_FOLDER_ID`。
   - **默认语义**：**不删除**远端已有文件，日志与 Actions Summary **不输出**文件清单和凭据。

@@ -119,8 +119,8 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 | **Input** | `export_google_docs` | `false` | 是否导出原生 Google 文档/表格/幻灯片（`docx/xlsx/pptx/pdf`） |
 | **Input** | `commit_message` | `""`（空） | 自定义 Commit 说明；留空则生成带 UTC 时间戳的默认信息 |
 | **Input** | `debug_listing` | `false` | 仅排障用：是否打印中转目录完整文件名（默认只打印数量与总大小，保护公开仓库隐私） |
-| **Input** | `mirror_delete` | `false` | **【高危】** 默认不带 `--delete`；仅非根目录、未设 `max_age`、`STAGED_COUNT > 0` 时可用，配合两阶段确认 |
-| **Input** | `confirm_mirror_delete` | `""`（空） | 两阶段防误删：留空或填 `PREVIEW` 仅 dry-run 预览；核对后再填 `DELETE:<精确数量>`（如 `DELETE:3`）执行 |
+| **Input** | `mirror_delete` | `false` | **【高危】** 默认不带 `--delete`；仅非根目录、未设 `max_age`、`STAGED_COUNT > 0` 时可用，配合快照确认 |
+| **Input** | `confirm_mirror_delete` | `""`（空） | 两阶段快照确认：留空/`PREVIEW` 仅 dry-run 并在 Summary 展示完整待删清单（可见 Actions 者均能查阅）与摘要；再填 `DELETE:<数量>:<16位SHA256>` 核验完全一致才删除 |
 | **Input** | `max_age` | `""`（空） | 可选：仅拉取最近一段时间修改的文件（如 `24h`、`7d`、`30m`），用于给文件越攒越多的中转目录提速；**不可与 `mirror_delete` 同时开启** |
 | **Variable** | `TARGET_SUBDIR` | 可选 | 仓库级默认落盘子目录（如 `inbox/gemini/待交付`）；未设则兜底 `inbox/gdrive` |
 | **Secret** | `GDRIVE_SA_JSON` | 必填 | 只读 Google Cloud Service Account 密钥 JSON 全文 |
