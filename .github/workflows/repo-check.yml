@@ -377,6 +377,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
+          [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
           Write-Host "PowerShell version: $($PSVersionTable.PSVersion)"
           if ($PSVersionTable.PSVersion.Major -ne 5) {
               Write-Host "::error::Expected Windows PowerShell 5.1, got $($PSVersionTable.PSVersion)"
@@ -395,6 +396,10 @@ jobs:
               Write-Host "[PASS] PS5.1 parse: $($f.Name)"
           }
 
+          # Build Chinese folder/file names via pure ASCII escapes (GitHub Actions temp .ps1 has no UTF-8 BOM)
+          $zhSubName = [regex]::Unescape('\u65b0\u76ee\u5f55')
+          $zhFileName = [regex]::Unescape('\u4e2d\u6587\u7b14\u8bb0.md')
+
           $srcPs1 = Join-Path $PWD.ProviderPath 'sync.ps1'
           $tmpRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("win-ps51-" + [guid]::NewGuid().ToString("N"))
           $repoDir = Join-Path $tmpRoot 'repo[12]test'
@@ -407,17 +412,17 @@ jobs:
               git config user.email "ci@example.com"
               Pop-Location
               Copy-Item -LiteralPath $srcPs1 -Destination (Join-Path $repoDir 'sync.ps1') -Force
-              $subDir = Join-Path $repoDir '新目录'
+              $subDir = Join-Path $repoDir $zhSubName
               New-Item -ItemType Directory -Path $subDir -Force | Out-Null
               $fakeGho = 'gho' + '_' + ('W' * 24)
-              [System.IO.File]::WriteAllText((Join-Path $subDir '中文笔记.md'), "oauth=$fakeGho", [System.Text.UTF8Encoding]::new($false))
+              [System.IO.File]::WriteAllText((Join-Path $subDir $zhFileName), "oauth=$fakeGho", [System.Text.UTF8Encoding]::new($false))
               $out1 = ("" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
               $rc1 = $LASTEXITCODE
               if ($rc1 -eq 0 -or $out1 -notmatch 'GITHUB_TOKEN' -or $out1.Contains($fakeGho)) {
                   Write-Host "::error::PS5.1 secret test failed (rc=$rc1): $out1"
                   exit 1
               }
-              Write-Host "[PASS] PS5.1 blocked gho_ in repo[12]test/新目录/中文笔记.md (no echo)"
+              Write-Host "[PASS] PS5.1 blocked gho_ in bracketed Chinese untracked subdir (no echo)"
 
               # 3. Tracked file deletion must prompt and abort when user does not type Y
               Remove-Item -LiteralPath $subDir -Recurse -Force
