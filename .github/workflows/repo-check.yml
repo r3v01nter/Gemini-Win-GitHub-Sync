@@ -143,7 +143,10 @@ jobs:
         shell: bash
         run: |
           if [ -f "scripts/gdrive_outbox_archive_helper.gs" ]; then
-            node --check <(cat scripts/gdrive_outbox_archive_helper.gs)
+            TMP_JS="$(mktemp /tmp/gs_check_XXXXXX.js)"
+            cp "scripts/gdrive_outbox_archive_helper.gs" "${TMP_JS}"
+            node --check "${TMP_JS}"
+            rm -f "${TMP_JS}"
             echo "[PASS] gdrive_outbox_archive_helper.gs syntax OK"
           fi
 
