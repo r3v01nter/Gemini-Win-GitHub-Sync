@@ -97,15 +97,18 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 | **Input** | `unzip_archives` | `true` | Safely unzip `.zip` archives and skip raw `.zip` (supports Chinese filenames & blocks traversal/zip bombs) |
 | **Input** | `export_google_docs` | `false` | Export native Google Docs/Sheets/Slides (`docx/xlsx/pptx/pdf`) |
 | **Input** | `commit_message` | `""` (empty) | Custom commit message (defaults to UTC timestamp) |
-| **Input** | `debug_listing` | `false` | Troubleshooting only: print full filenames in Drive outbox (default logs count & total size only) |
+| **Input** | `push_mode` | `direct` | Delivery mode: `direct` (default, push to current ref) or `pr` (create branch & open PR, works with branch protection) |
+| **Input** | `skip_nested_zips` | `false` | Nested `.zip` handling: `false` (default block) or `true` (skip nested zip with warning) |
+| **Input** | `debug_listing` | `false` | Troubleshooting only: print full filenames in Drive outbox and public preview summary (default logs count & total size only) |
 | **Input** | `mirror_delete` | `false` | **Danger**: default never deletes; two-phase snapshot confirmation on non-root, non-empty targets without `max_age` |
-| **Input** | `confirm_mirror_delete` | `""` (empty) | Two-phase snapshot gate: empty/`PREVIEW` runs dry-run and writes full deletion list + hash to Actions Summary (visible to Actions viewers); re-run with `DELETE:<count>:<sha256_16>` to execute |
+| **Input** | `confirm_mirror_delete` | `""` (empty) | Two-phase snapshot gate: empty/`PREVIEW` runs dry-run (**public repos redact filenames unless `debug_listing=true`**; private repos show up to 500 sorted items); re-run with `DELETE:<count>:<sha256_16>` to execute |
 | **Input** | `max_age` | `""` (empty) | Optional `rclone --max-age` filter (e.g. `24h`, `7d`, `30m`) to speed up large accumulating outboxes; cannot be combined with `mirror_delete` |
+| **Caller Input** | `exempt_github_token_sha256` | `""` (empty) | **Caller-only YAML input** (hidden from manual dispatch UI): comma-separated 64-hex SHA256 allowlist solely for verified synthetic `GITHUB_TOKEN` test fixtures |
 | **Variable** | `TARGET_SUBDIR` | Optional | Default repo subfolder (e.g. `inbox/gemini/pending`); falls back to `inbox/gdrive` |
 | **Secret** | `GDRIVE_SA_JSON` | Required | Read-only Google Cloud Service Account JSON key |
 | **Secret** | `GDRIVE_FOLDER_ID` | Required | Target Google Drive subfolder ID (33 chars) |
 
-> **Non-destructive default**: `mirror_delete` defaults to `false`; logs and Actions Summary never print full filenames or credentials.
+> **Non-destructive default & Outbox archiving**: `mirror_delete` defaults to `false`; logs and public Actions Summaries never print full filenames or credentials. Pre- and post-download checks enforce `5,000` files / `1 GiB` (warning at `3,000` / `600 MiB`); paste [`scripts/gdrive_outbox_archive_helper.gs`](../../scripts/gdrive_outbox_archive_helper.gs) into Google Apps Script if you want scheduled Outbox archiving while keeping the SA read-only.
 
 ---
 
@@ -114,9 +117,9 @@ A **Service Account** never hits the 7-day "Testing OAuth" expiration and can on
 - **`Error 403: Google Drive API has not been used...`**: Open the `activationUrl` in the error log, click **Enable**, wait 10–30 seconds, and re-run.
 - **Secret name rejected in browser UI**: Browser auto-translation or stray spaces/colons break the Name field. Turn off translation and type `GDRIVE_FOLDER_ID` / `GDRIVE_SA_JSON` manually, or use the `gh secret set` CLI commands in Step 4.
 - **Green run with `Staged 0 file(s)`**: Check that the Service Account email (`@...iam.gserviceaccount.com`) is listed under **Share**, verify `GDRIVE_FOLDER_ID` is the subfolder ID (not parent), and confirm files appear in Google Drive Web. To inspect visible filenames temporarily, set `debug_listing` to `true` and re-run.
-- **Reuse across multiple repos**: Share the parent `GitHub_Outbox` folder once with the same Service Account email (Viewer), then reuse the same workflow file and `gh secret set` commands on any new repo (no need for a second GCP project).
-- **Slow download phase (> 60s)**: Archive already-delivered old bundles/ZIPs out of `GitHub_Outbox/<repo>/`, or pass `max_age` (e.g. `24h` or `7d`) on `workflow_dispatch`.
-- **Security / size / case guardrails**: Files matching sensitive names (`.env*`, `*.pem`, `*.key`, `auth.json`, `*secret*`, `*token*`, `*credential*`), token-like content regexes, > 95 MB size, `.git`/`.github` inside archives, or Windows case collisions fail loudly with a `::error::` list.
+- **Reuse across multiple repos**: Share the parent `GitHub_Outbox` folder once with the same Service Account email (Viewer), then add the thin `.github/workflows/sync-from-gdrive.yml` caller pinned to the full commit SHA of `r3v01nter/Gemini-Win-GitHub-Sync/.github/workflows/sync-from-gdrive-reusable.yml@<FULL_SHA> # v1.0.0` (avoid copy-pasting 600+ lines of YAML).
+- **Slow download phase (> 60s)**: Archive already-delivered old bundles/ZIPs out of `GitHub_Outbox/<repo>/` (or automate with [`scripts/gdrive_outbox_archive_helper.gs`](../../scripts/gdrive_outbox_archive_helper.gs)), or pass `max_age` (e.g. `24h` or `7d`) on `workflow_dispatch`.
+- **Security / size / case guardrails**: Files matching high-precision credential names (`.env*` excluding `.example`/`.sample`/`.template`, `*.pem`, `*.key`, `auth.json`, `credentials.json`, `secrets.yaml`, `token.json`, `client_secret*.json`, `service-account*.json`, `.npmrc`, `id_ed25519*`, etc.), token-like content regexes (including single-`\x00` polyglot texts), > 95 MB size, `.git`/`.github` inside archives, or Windows case collisions fail loudly with a `::error::` list. Ordinary docs like `token_budget.md` or `Secret_Realm.md` are allowed.
 - **Exporting Google Docs as Markdown**: The workflow already pins `rclone v1.76.1` (SHA256-verified), which supports `.md` export. To switch from the default `docx,xlsx,pptx,pdf`, edit `--drive-export-formats` to `md,csv,pptx,pdf`.
 - **Verified results**:
   - Cloud channel (`GitHub Actions` + `rclone v1.76.1`): end-to-end verified pulling, passing guardrails, and pushing to GitHub in ~9–25 seconds (and verified `TARGET_SUBDIR` routing).

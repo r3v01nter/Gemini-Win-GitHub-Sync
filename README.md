@@ -10,9 +10,9 @@
 
 配置完成后，你可以用非常省事的方式做到以下事情：
 
-- **在云端对话窗口里用 Gemini 额度直接操控仓库**：在 Windows 版 Gemini 桌面端新建 Task 对话，让 AI 帮你读取/编辑本地文件并直接上传到 GitHub。
-- **让 AI 自己帮你整理和维护仓库**：不只是传文件——你还可以直接让 Gemini 检查目录结构、修复失效的超链接、补齐中英文 README 和使用说明、规范命名、新建分支、提交 PR 或管理 Issue。
-- **不占开发代理额度，做到零额度大批量备份**：遇到几百个文档、PDF、图片或代码压缩包时，改用本机一键脚本双击 `sync.bat` 同步，日常纯走本机 Git，**0 AI 额度消耗**。
+- **不占开发代理额度，做到零额度大批量备份**：遇到几百个文档、PDF、图片或代码压缩包时，改用本机一键脚本双击 `sync.bat` 同步，日常纯走本机 Git，**0 AI 额度消耗**；支持 `-DryRun` 预检、自动识别当前分支、常驻 `git cat-file --batch` 快速扫描。
+- **电脑关机也能用手机推送（可复用工作流 `workflow_call`）**：通过 Google Drive 中转 + GitHub Actions 可复用工作流（`v1.0.0`），多仓库只需放 ~30 行调用壳并锁定完整 SHA；支持 `push_mode: pr`（开分支提 PR，兼容分支保护）。
+- **按需对话式整理文档（实验性，可选）**：在部分 Windows Gemini 桌面端环境下可通过 Task 模式 + GitHub OAuth MCP 整理小体量纯文本与 PR/Issue；官方自定义 MCP 文档目前主要列 Web/Mobile，不可复现时请直接用方案一或方案三。
 - **新手零门槛落地**：仓库内附带「人机分工」的胎教级操作手册——你把仓库链接发给 AI Agent，它会先问你想怎么用、讲清利弊与推荐度，再一步步告诉你在哪个软件里手动点哪里，不会乱代劳或向你要密钥。
 
 ---
@@ -54,7 +54,7 @@
 > **新手推荐度**：首次配置 **中** ｜ 日常使用 **极低**（最稳、几乎不挑环境、日常 0 AI 额度）
 
 - **对应文档**：[`docs/plans/plan1_local_git_agent_sync_2.md`](./docs/plans/plan1_local_git_agent_sync_2.md)
-- **能做什么**：同步本地文件夹里的**常见文件类型**（代码、Markdown、PDF、Word、图片、压缩包，以及 **300+ 文件**等大批量内容；受 GitHub 100 MB 硬限及脚本 95 MB 拦截约束）。支持通过 `git sparse-checkout` 只同步仓库下的某个子目录。
+- **能做什么**：同步本地文件夹里的**常见文件类型**（代码、Markdown、PDF、Word、图片、压缩包，以及 **300+ 文件**等大批量内容；受 GitHub 100 MB 硬限及脚本 95 MB 拦截约束）。自动识别当前 Git 分支（支持 `-Branch` 覆盖），内置 `-DryRun` 变更预检汇总、常驻单进程 `git cat-file --batch` 扫描（≤ 4 MB 内存直扫）、PS 5.1 高速分块扫描、高精度敏感文件名规则（不再误杀 `token_budget.md` / `Secret_Realm.md`）与防单 `\x00` 绕过扫描。支持通过 `git sparse-checkout` 只同步仓库下的某个子目录。
 - **走哪条通道**：你电脑上的 **Git for Windows + GitHub CLI（`gh`）**，通过本机凭据直连 GitHub。
 - **日常额度消耗**：**0 AI 额度**（仅首次初始化可用少量代理额度帮你生成脚本，也可以全程手动）。
 - **日常怎么用**：打开本地文件夹，**双击 `sync.bat`** → 输入提交说明或直接回车即可。
@@ -69,7 +69,7 @@
 > **定位**：**对话式 AI 仓库管家（实验性）**，用自然语言让你在 Gemini 窗口里读写本地文件并直接操控 GitHub。  
 > **官方边界拆解（截至 2026 年 12 月）**：
 > - **Windows 本地文件夹能力**：Google 官方已明确支持（Windows 10/11 18+ 个人账号，排除 EEA/英国/瑞士/尼日利亚与 Workspace）。
-> - **桌面端自定义 MCP 接入能力**：个人 Windows 环境已实测跑通 46 项工具，但 Google 官方自定义 MCP 帮助页（`support.google.com/gemini/answer/17209137`）目前仍标注网页版与手机版，**官方文档尚未明确覆盖桌面端**。无法复现时请改用**方案一或方案三**。
+> - **桌面端自定义 MCP 接入能力**：目前缺少第三方可复现的版本号与脱敏实测截图证据，且 Google 官方自定义 MCP 帮助页（`support.google.com/gemini/answer/17209137`）仍标注网页版与手机版，**官方文档尚未明确覆盖桌面端**。无法复现时请改用**方案一或方案三**。
 
 - **对应文档**：[`docs/plans/plan2_gemini_desktop_task_github_mcp_1.md`](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md)（真实 OAuth 配置步骤见 [`SETUP_LESSONS_AND_FAQ.md`](./SETUP_LESSONS_AND_FAQ.md)）
 - **能做什么**：在 Windows 版 Gemini 桌面端对话窗里，读取你授权挂载的本地文件夹、把整理好的内容**直接提交到 GitHub**、读取远端仓库、**自己整理文档与修复链接**、创建分支、发起 PR、管理 Issue。
@@ -87,12 +87,12 @@
 > **定位**：**电脑关机也能用手机一键推送**的云端中转通道，彻底绕开 Gemini 桌面端本地断线与 GitHub MCP 单批 100 文件/小文件限制。  
 > **新手推荐度**：首次配置 **高** ｜ 日常使用 **极低**（已端到端实测跑通，日常 0 AI 额度）
 
-- **对应文档与模板**：[`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md)、[`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml)、[`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)
+- **对应文档与模板**：[`docs/plans/plan3_gdrive_dual_sync_guide.md`](./docs/plans/plan3_gdrive_dual_sync_guide.md)、[`.github/workflows/sync-from-gdrive-reusable.yml`](./.github/workflows/sync-from-gdrive-reusable.yml)（**`workflow_call` 单一真源**）、[`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml)（薄调用壳）、[`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)、[`scripts/gdrive_outbox_archive_helper.gs`](./scripts/gdrive_outbox_archive_helper.gs)（可选云盘自动归档脚本）
 - **工作流关键参数速查**（完整说明与排障见方案三文档）：
-  - **Inputs**：`target_subdir`（默认兜底 `inbox/gdrive`，填 `.` / `ROOT` 才允许根目录）、`unzip_archives`（默认 `true`）、`export_google_docs`（默认 `false`）、`commit_message`（可选）、`debug_listing`（默认 `false`，普通同步不打印文件名）、`mirror_delete`（默认 `false`，仅非根目录、未设 `max_age` 且非空拉取时可用）、`confirm_mirror_delete`（**两阶段快照确认**：留空/`PREVIEW` 仅 dry-run 并在 Actions Summary 展示完整待删清单及摘要；填 `DELETE:<数量>:<16位SHA256>` 且完全匹配才删除）、`max_age`（可选，如 `24h` / `7d`，加速大中转目录）。
-  - **下载上限与密钥作用域**：原始拉取上限 **`5,000` 个文件 / `1 GiB`**（拉取前检查）；密钥仅注入校验与下载两个 step。
+  - **Inputs**：`target_subdir`（默认兜底 `inbox/gdrive`，已修复纯空格回退；填 `.` / `ROOT` 才允许根目录）、`unzip_archives`（默认 `true`）、`export_google_docs`（默认 `false`）、`push_mode`（`direct` 默认直推 / `pr` 新建分支并开 PR，兼容分支保护）、`commit_message`（可选）、`debug_listing`（默认 `false`）、`skip_nested_zips`（默认 `false` 拦截嵌套包；`true` 跳过并告警）、`mirror_delete`（默认 `false`，仅非根目录、未设 `max_age` 且非空拉取时可用）、`confirm_mirror_delete`（**两阶段快照确认**：留空/`PREVIEW` 仅 dry-run，**公开仓默认脱敏不列出待删文件名**，私有仓或 `debug_listing=true` 才展示；填 `DELETE:<数量>:<16位SHA256>` 且完全匹配才删除）、`max_age`（可选，如 `24h` / `7d`，加速大中转目录）；另提供仅调用方 YAML 可传入的 `exempt_github_token_sha256`（精确 SHA256 豁免已核验合成测试夹具，不暴露在手动按钮中）。
+  - **下载上限、归档提醒与密钥作用域**：拉取前与拉取后**双重校验** **`5,000` 个文件 / `1 GiB`**（堵住 Google Docs 导出体积盲区），达 **`3,000` / `600 MiB`** 主动告警；密钥仅注入校验与下载两个 step，临时 `GH_TOKEN` 仅注入开 PR step。
   - **Variable / Secrets**：`TARGET_SUBDIR`（仓库默认目录）、`GDRIVE_SA_JSON`、`GDRIVE_FOLDER_ID`。
-  - **默认语义**：**不删除**远端已有文件，日志与 Actions Summary **不输出**文件清单和凭据。
+  - **默认语义**：**不删除**远端已有文件；多仓库统一通过 `workflow_call` 锁定本仓完整 commit SHA 复用，无需复制粘贴 600+ 行 YAML；因 SA 保持只读，Actions 不会清理云盘旧文件，需要自动归档可按需粘贴 [`scripts/gdrive_outbox_archive_helper.gs`](./scripts/gdrive_outbox_archive_helper.gs) 到 Google Apps Script。
 - **能做什么**：Gemini 只管把成品（散文件、文件夹或 `.zip` 压缩包）存进 Google Drive 的 `GitHub_Outbox/<仓库名>/`；之后无论电脑是否开机，都能在**手机 GitHub App / 浏览器点 `Run workflow`** 由 GitHub Actions + `rclone` 自动拉取（可安全解压 `.zip`、防路径穿越/敏感文件/大小写撞名）并原生 `git push`；电脑开机时也可用本机 `robocopy` 桥接脚本单向增量同步到本地独立 Git 仓库。
 - **日常额度消耗**：**0 Antigravity 额度**（公开仓标准运行器免费不计额；私有仓按 GitHub 月度金额池计费——截至 2026 年底 Free 为 \$12/月、Pro 为 \$18/月，标准 2 核 Linux \$0.006/分钟折合约 2,000 / 3,000 分钟，Windows/macOS 费率更高）。
 - **日常交互时序（重要）**：**先让 Gemini 全部做完并存进云盘 → AI 提醒你 → 你再打开手机 GitHub App 点「运行工作流」→ 点完确认直接关 App**（切勿提前运行或误点取消）。
@@ -126,7 +126,8 @@ Gemini-Win-GitHub-Sync/
 │   ├── dependabot.yml                  # Actions 依赖月度自动检查
 │   └── workflows/
 │       ├── repo-check.yml              # 仓库自检（链接/BOM/密钥/YAML/pwsh/护栏测试）
-│       └── sync-from-gdrive.yml        # 方案三云端 Workflow（支持手机一键触发与 .zip 安全解压）
+│       ├── sync-from-gdrive-reusable.yml # 方案三 workflow_call 可复用核心工作流（单一真源）
+│       └── sync-from-gdrive.yml        # 方案三手动触发薄调用壳（含 push_mode: direct/pr）
 ├── LICENSE                             # MIT 开源协议
 ├── SECURITY.md                         # 安全政策（报告方式、吊销流程与已知漏洞排除说明）
 ├── README.md / README.en.md            # 中英文总览、作用/弊端/场景对比与入口
@@ -138,9 +139,9 @@ Gemini-Win-GitHub-Sync/
 │   ├── assets/                         # 脱敏 SVG 示意图（无真实邮箱/密钥）
 │   │   ├── plan1_git_gh_sync_flow.svg
 │   │   └── plan3_gdrive_share_diagram.svg
-│   ├── troubleshooting/                # AI 省 Token 报错素材库（总索引 + 4 类独立案例库，共 47 条）
+│   ├── troubleshooting/                # AI 省 Token 报错素材库（总索引中英文 + 4 类中文独立案例卡，共 47 条）
 │   │   ├── ERROR_INDEX.md / .en.md
-│   │   └── cases/                      # 按类拆分的独立案例卡（PS/Git、MCP、GDrive/Actions、安全/CI）
+│   │   └── cases/                      # 仅中文：按类拆分的独立案例卡（PS/Git、MCP、GDrive/Actions、安全/CI）
 │   ├── plans/                          # 三套正式方案主文档（均含 .md 与 .en.md）
 │   │   ├── plan1_local_git_agent_sync_2.md / .en.md
 │   │   ├── plan2_gemini_desktop_task_github_mcp_1.md / .en.md
@@ -148,6 +149,7 @@ Gemini-Win-GitHub-Sync/
 │   └── archive/                        # 历史旧版归档（默认跳过）
 │       └── plan1_local_git_agent_sync_1.md
 └── scripts/
+    ├── gdrive_outbox_archive_helper.gs # 可选：Google Apps Script 自动归档云盘旧文件（保持 SA 只读）
     └── sync_gdrive_bridge_example.ps1  # 方案三本机 G: 盘 → 本地仓库 robocopy 桥接示例
 ```
 
@@ -170,17 +172,19 @@ Gemini-Win-GitHub-Sync/
 | [./docs/plans/plan1_local_git_agent_sync_2.md](./docs/plans/plan1_local_git_agent_sync_2.md) / [.en.md](./docs/plans/plan1_local_git_agent_sync_2.en.md) | **方案一正式主文档与任务书（中英文）**：本地 Git 初始化、凭据校验与 `sync.bat` 零额度同步 | 仅在用户选择**方案一**时读取 |
 | [./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md) / [.en.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.en.md) | **方案二正式主文档与任务书（中英文）**：Windows Gemini Task + GitHub 官方 MCP（OAuth）配置与上传 | 仅在用户选择**方案二**时读取 |
 | [./docs/plans/plan3_gdrive_dual_sync_guide.md](./docs/plans/plan3_gdrive_dual_sync_guide.md) / [.en.md](./docs/plans/plan3_gdrive_dual_sync_guide.en.md) | **方案三正式主文档（中英文）**：Google Drive 中转 + GitHub Actions / 本机 `robocopy` 双通道配置与避坑指南 | 仅在用户选择**方案三**（手机/云端直推）时读取 |
-| [./.github/workflows/sync-from-gdrive.yml](./.github/workflows/sync-from-gdrive.yml) | **方案三云端 Workflow 模板**：`rclone` 拉取共享目录、安全解压 `.zip`、防撞/敏感拦截并原生推送 | 启用云端直推时放入目标仓库 |
+| [./.github/workflows/sync-from-gdrive-reusable.yml](./.github/workflows/sync-from-gdrive-reusable.yml) | **方案三可复用核心工作流（`workflow_call`）**：单一真源（拉取前后双限额、高精度规则、防单 `\x00` 绕过、`push_mode: pr`、公开仓 Preview 脱敏） | 多仓统一锁定 SHA 调用 |
+| [./.github/workflows/sync-from-gdrive.yml](./.github/workflows/sync-from-gdrive.yml) | **方案三手动触发薄调用壳**：暴露 `workflow_dispatch` 按钮并调用复用核心 | 启用云端直推时放入目标仓库 |
+| [./scripts/gdrive_outbox_archive_helper.gs](./scripts/gdrive_outbox_archive_helper.gs) | **可选 Google Apps Script 归档脚本**：定时将旧中转文件移至 `GitHub_Outbox_Archive/`（不赋权给 Actions） | 云盘文件增多时按需启用 |
 | [./scripts/sync_gdrive_bridge_example.ps1](./scripts/sync_gdrive_bridge_example.ps1) | **方案三本机桥接脚本示例**：PowerShell 5.1 兼容的 `G:` 盘 → 本地仓库 `robocopy` 单向增量拷贝（UTF-8 BOM） | 需要本机桥接 `G:` 盘时参考 |
 | [./.github/workflows/repo-check.yml](./.github/workflows/repo-check.yml) | **仓库自检 CI**：Ubuntu + Windows PS 5.1 双环境校验链接、BOM、密钥、YAML、`bash -n`、SVG、删除预警与护栏测试 | 自动运行 / 排查 CI 时查看 |
 | [./.github/dependabot.yml](./.github/dependabot.yml) | **Dependabot 配置**：每月检查 GitHub Actions 依赖更新 | 维护依赖时查看 |
 | [./.gitattributes](./.gitattributes) / [./.gitignore](./.gitignore) / [./LICENSE](./LICENSE) | **基础仓库配置与协议**：统一 LF/CRLF 行尾、精准忽略敏感凭据/缓存、MIT 开源协议 | 初始化新仓库时参考 |
 | [./sync.bat](./sync.bat) / [./sync.ps1](./sync.ps1) | **方案一本机同步脚本**：双击入口与 UTF-8 BOM 安全同步脚本（含密钥扫描、大小写检查与删除 `Y` 确认） | 使用方案一时直接复用 |
 | [./docs/assets/plan1_git_gh_sync_flow.svg](./docs/assets/plan1_git_gh_sync_flow.svg) / [plan3](./docs/assets/plan3_gdrive_share_diagram.svg) | **脱敏 SVG 示意图**：方案一分工简图与方案三子文件夹 ID / 服务账号共享避坑图 | 新手入门 / 录教程参考 |
-| [./docs/troubleshooting/cases/powershell_and_git_windows.md](./docs/troubleshooting/cases/powershell_and_git_windows.md) | **案例卡 01**：PowerShell 5.1 与本地 Git（16 条） | 总索引 `E-PS-*`/`E-GIT-*` 按需跳转 |
-| [./docs/troubleshooting/cases/gemini_mcp_oauth.md](./docs/troubleshooting/cases/gemini_mcp_oauth.md) | **案例卡 02**：Gemini 桌面端 Task + GitHub OAuth MCP（6 条） | 总索引 `E-MCP-*` 按需跳转 |
-| [./docs/troubleshooting/cases/gdrive_and_github_actions.md](./docs/troubleshooting/cases/gdrive_and_github_actions.md) | **案例卡 03**：Google Drive 与 GitHub Actions（15 条） | 总索引 `E-GD-*`/`E-GA-*` 按需跳转 |
-| [./docs/troubleshooting/cases/security_guardrails_and_ci.md](./docs/troubleshooting/cases/security_guardrails_and_ci.md) | **案例卡 04**：安全护栏、CI 自检与工具链（10 条） | 总索引 `E-SEC-*`/`E-CI-*` 按需跳转 |
+| [./docs/troubleshooting/cases/powershell_and_git_windows.md](./docs/troubleshooting/cases/powershell_and_git_windows.md) | **案例卡 01（仅中文）**：PowerShell 5.1 与本地 Git（16 条） | 总索引 `E-PS-*`/`E-GIT-*` 按需跳转 |
+| [./docs/troubleshooting/cases/gemini_mcp_oauth.md](./docs/troubleshooting/cases/gemini_mcp_oauth.md) | **案例卡 02（仅中文）**：Gemini 桌面端 Task + GitHub OAuth MCP（6 条） | 总索引 `E-MCP-*` 按需跳转 |
+| [./docs/troubleshooting/cases/gdrive_and_github_actions.md](./docs/troubleshooting/cases/gdrive_and_github_actions.md) | **案例卡 03（仅中文）**：Google Drive 与 GitHub Actions（15 条） | 总索引 `E-GD-*`/`E-GA-*` 按需跳转 |
+| [./docs/troubleshooting/cases/security_guardrails_and_ci.md](./docs/troubleshooting/cases/security_guardrails_and_ci.md) | **案例卡 04（仅中文）**：安全护栏、CI 自检与工具链（10 条） | 总索引 `E-SEC-*`/`E-CI-*` 按需跳转 |
 | [./docs/archive/plan1_local_git_agent_sync_1.md](./docs/archive/plan1_local_git_agent_sync_1.md) | *(历史旧版归档)* 方案一早期草稿，已被 `_2.md` 取代 | **默认跳过**，请勿作为执行入口 |
 
 ---

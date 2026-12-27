@@ -7,6 +7,7 @@ on:
       - "**.md"
       - "**.ps1"
       - "**.bat"
+      - "**.gs"
       - "docs/assets/**"
       - ".github/workflows/**"
       - ".github/dependabot.yml"
@@ -111,7 +112,12 @@ jobs:
                           except SyntaxError as exc:
                               errors.append(f"[PY_SYNTAX] {yml_path.relative_to(root)}:{job_name}: {exc}")
 
-          # 5. Validate SVG XML well-formedness
+          # 5. Validate caller workflow points cleanly to local reusable workflow
+          caller = yaml.safe_load((root / ".github/workflows/sync-from-gdrive.yml").read_text(encoding="utf-8"))
+          if caller.get("jobs", {}).get("sync", {}).get("uses") != "./.github/workflows/sync-from-gdrive-reusable.yml":
+              errors.append("[INVALID_CALLER] sync-from-gdrive.yml must call ./.github/workflows/sync-from-gdrive-reusable.yml")
+
+          # 6. Validate SVG XML well-formedness
           for svg_path in sorted((root / "docs/assets").glob("*.svg")):
               try:
                   ET.parse(svg_path)
@@ -130,8 +136,16 @@ jobs:
                   print(f"  - {e}")
               sys.exit(1)
 
-          print("Repository self-check passed: 0 broken links, BOM OK, 0 secrets, YAML/bash/SVG/Python AST OK.")
+          print("Repository self-check passed: 0 broken links, BOM OK, 0 secrets, YAML/bash/SVG/Python AST/caller OK.")
           PYEOF
+
+      - name: Check optional Apps Script helper syntax
+        shell: bash
+        run: |
+          if [ -f "scripts/gdrive_outbox_archive_helper.gs" ]; then
+            node --check <(cat scripts/gdrive_outbox_archive_helper.gs)
+            echo "[PASS] gdrive_outbox_archive_helper.gs syntax OK"
+          fi
 
       - name: Check PowerShell script syntax via pwsh
         shell: pwsh
@@ -195,10 +209,11 @@ jobs:
               }
           }
 
-      - name: Test workflow guardrails with synthetic ZIPs and secret cases
+      - name: Test reusable workflow guardrails with synthetic ZIPs, secrets, PR/fallback rules
         shell: bash
         run: |
           python3 - << 'PYEOF'
+          import hashlib
           import io
           import os
           import pathlib
@@ -208,10 +223,10 @@ jobs:
           import tempfile
           import zipfile
 
-          wf = pathlib.Path(".github/workflows/sync-from-gdrive.yml").read_text(encoding="utf-8")
+          wf = pathlib.Path(".github/workflows/sync-from-gdrive-reusable.yml").read_text(encoding="utf-8")
           m = re.search(r"python3 - << 'PYEOF'\r?\n(.*?)\r?\n          PYEOF", wf, re.S)
           if not m:
-              print("::error::Could not extract guardrail Python block from sync-from-gdrive.yml")
+              print("::error::Could not extract guardrail Python block from sync-from-gdrive-reusable.yml")
               sys.exit(1)
 
           raw_lines = m.group(1).splitlines()
@@ -232,6 +247,8 @@ jobs:
                   env["RUNNER_TEMP"] = str(td_path)
                   env["UNZIP_ARCHIVES"] = "true"
                   env["DEBUG_LISTING"] = "false"
+                  env["SKIP_NESTED_ZIPS"] = "false"
+                  env["EXEMPT_GH_SHA256"] = ""
                   env["CLEAN_SUBDIR"] = ""
                   env.pop("GITHUB_ENV", None)
                   if extra_env:
@@ -260,6 +277,11 @@ jobs:
                   "Token prefix mention: ghp_\n",
                   encoding="utf-8",
               )
+              # Verify legitimate doc/code names are no longer falsely blocked
+              (raw / "token_budget.md").write_text("# Token budget notes", encoding="utf-8")
+              (raw / "Secret_Realm.md").write_text("# Chapter 1: Secret Realm", encoding="utf-8")
+              (raw / "credentials_guide.md").write_text("# How credentials work", encoding="utf-8")
+              (raw / ".env.example").write_text("API_KEY=your_key_here", encoding="utf-8")
               with zipfile.ZipFile(raw / "ok.zip", "w") as zf:
                   zf.writestr("sub/chapter1.md", "# Chapter 1")
 
@@ -284,6 +306,7 @@ jobs:
               with zipfile.ZipFile(inner, "w") as izf:
                   izf.writestr(".env", "SECRET=1")
               with zipfile.ZipFile(raw / "outer.zip", "w") as ozf:
+                  ozf.writestr("clean.md", "# clean")
                   ozf.writestr("nested/inner.zip", inner.getvalue())
 
           def case_collision(raw, target):
@@ -291,9 +314,9 @@ jobs:
                   zf.writestr("Note.md", "a")
                   zf.writestr("note.md", "b")
 
-          def case_sensitive_file(raw, target):
-              with zipfile.ZipFile(raw / "env.zip", "w") as zf:
-                  zf.writestr(".env", "FOO=BAR")
+          def case_sensitive_names(raw, target):
+              for n in (".env", "credentials.json", "secrets.yaml", "token.json", "client_secret_123.json", "service-account-prod.json", ".npmrc", "id_ed25519"):
+                  (raw / n).write_text("placeholder", encoding="utf-8")
 
           def case_gbk_chinese(raw, target):
               with zipfile.ZipFile(raw / "zh.zip", "w") as zf:
@@ -328,40 +351,95 @@ jobs:
               padding = "p" * (1024 * 1024 - 9) + " "
               (raw / "chunk.txt").write_text(padding + fake_gh, encoding="utf-8")
 
-          run_case("clean-and-placeholders", case_clean, True, "Staged 2 file(s)")
+          def case_single_nul_polyglot(raw, target):
+              # Single NUL byte at start MUST NOT bypass secret scan!
+              (raw / "poly.txt").write_bytes(b"\x00header\ntoken=" + fake_gh.encode("utf-8"))
+
+          def case_post_download_ceiling(raw, target):
+              (raw / "big.txt").write_bytes(b"A" * 2048)
+
+          fixture_bytes = ("synthetic_fixture=" + fake_gh).encode("utf-8")
+          fixture_sha = hashlib.sha256(fixture_bytes).hexdigest()
+
+          def case_fixture_exact(raw, target):
+              (raw / "fixture.py").write_bytes(fixture_bytes)
+
+          def case_fixture_tampered(raw, target):
+              (raw / "fixture.py").write_bytes(fixture_bytes + b" ")
+
+          run_case("clean-placeholders-and-safe-doc-names", case_clean, True, "Staged 6 file(s)")
           run_case("zip-path-traversal", case_traversal, False, "path traversal")
           run_case("zip-backslash-traversal", case_backslash_traversal, False, "path traversal")
           run_case("zip-absolute-path", case_absolute_path, False, "path traversal")
           run_case("zip-protected-github", case_protected, False, "protected directory")
-          run_case("zip-nested-archive", case_nested_zip, False, "nested zip archive")
+          run_case("zip-nested-archive-block", case_nested_zip, False, "nested zip archive")
+          run_case("zip-nested-archive-skip", case_nested_zip, True, "skipped_nested=1", extra_env={"SKIP_NESTED_ZIPS": "true"})
           run_case("zip-case-collision", case_collision, False, "CASE_COLLISION")
-          run_case("zip-sensitive-env", case_sensitive_file, False, "SENSITIVE_NAME")
+          run_case("sensitive-credential-filenames", case_sensitive_names, False, "SENSITIVE_NAME")
           run_case("zip-gbk-chinese", case_gbk_chinese, True, "Staged 1 file(s)")
           run_case("zip-stream-bomb-limit", case_stream_bomb, False, "exceeded ceiling", extra_env={"MAX_UNZIP_TOTAL_OVERRIDE": "100000"})
           run_case("secret-content-rules", case_secrets, False, "SUSPECTED_SECRET:JWT")
           run_case("secret-gho-oauth", case_gho_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
           run_case("secret-utf16", case_utf16_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
           run_case("secret-cross-chunk", case_cross_chunk_secret, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
+          run_case("secret-single-nul-polyglot-blocked", case_single_nul_polyglot, False, "SUSPECTED_SECRET:GITHUB_TOKEN")
+          run_case("post-download-raw-bytes-ceiling", case_post_download_ceiling, False, "MAX_RAW_BYTES", extra_env={"MAX_RAW_BYTES_OVERRIDE": "1024"})
+          run_case("caller-exempt-sha256-exact-match", case_fixture_exact, True, "exact SHA256 match", extra_env={"EXEMPT_GH_SHA256": fixture_sha})
+          run_case("caller-exempt-sha256-rejects-1byte-edit", case_fixture_tampered, False, "SUSPECTED_SECRET:GITHUB_TOKEN", extra_env={"EXEMPT_GH_SHA256": fixture_sha})
 
-          # Verify mirror_delete snapshot SHA-256 guards, raw download ceiling, and step-scoped secrets
-          for marker in ("cannot be combined with max_age", "staged file count is 0", "DELETE:<count>:<sha256_16>", "Snapshot mismatch", "MAX_RAW_FILES=5000", "MAX_RAW_BYTES=1073741824", "MIRROR_DELETE_MODE=PREVIEW", "Planned deletion list"):
+          # Verify reusable workflow markers & step-scoped secrets
+          for marker in (
+              "workflow_call:",
+              "cannot be combined with max_age",
+              "staged file count is 0",
+              "DELETE:<count>:<sha256_16>",
+              "Snapshot mismatch",
+              "MAX_RAW_FILES=5000",
+              "MAX_RAW_BYTES=1073741824",
+              "WARN_RAW_FILES=3000",
+              "MIRROR_DELETE_MODE=PREVIEW",
+              "Privacy guard: Filenames are redacted on public repositories",
+              "gh pr create",
+              "exempt_github_token_sha256",
+          ):
               if marker not in wf:
-                  print(f"::error::Missing workflow guard marker '{marker}' in sync-from-gdrive.yml")
+                  print(f"::error::Missing workflow guard marker '{marker}' in sync-from-gdrive-reusable.yml")
                   sys.exit(1)
           job_env_section = wf.split("steps:", 1)[0]
-          if "GDRIVE_SA_JSON:" in job_env_section or "GDRIVE_FOLDER_ID:" in job_env_section:
-              print("::error::Secrets should be scoped to specific steps, not job-level env in sync-from-gdrive.yml")
+          if "GDRIVE_SA_JSON:" in job_env_section.split("jobs:", 1)[1] or "GDRIVE_FOLDER_ID:" in job_env_section.split("jobs:", 1)[1]:
+              print("::error::Secrets should be scoped to specific steps, not job-level env")
               sys.exit(1)
-          print("[PASS] workflow-mirror-delete-and-scope-guards")
+          print("[PASS] reusable-workflow-markers-and-secret-scope")
 
-          # Execute real two-phase snapshot delete test: A,B,C hash MUST reject X,Y,Z (same count=3!)
+          # Verify whitespace-only target_subdir fallback logic
+          fb_script = """set -euo pipefail
+          DEFAULT_SUBDIR="inbox/gdrive"
+          TRIM_INPUT="$(printf '%s' "${INPUT_TARGET_SUBDIR:-}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          TRIM_VAR="$(printf '%s' "${VAR_TARGET_SUBDIR:-}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          if [ -n "${TRIM_INPUT}" ]; then
+            TRIMMED_SUBDIR="${TRIM_INPUT}"
+          elif [ -n "${TRIM_VAR}" ]; then
+            TRIMMED_SUBDIR="${TRIM_VAR}"
+          else
+            TRIMMED_SUBDIR="${DEFAULT_SUBDIR}"
+          fi
+          printf '%s' "${TRIMMED_SUBDIR}"
+          """
+          r1 = subprocess.run(["bash", "-c", fb_script], env=dict(os.environ, INPUT_TARGET_SUBDIR="   ", VAR_TARGET_SUBDIR="notes/in"), capture_output=True, text=True)
+          r2 = subprocess.run(["bash", "-c", fb_script], env=dict(os.environ, INPUT_TARGET_SUBDIR="   ", VAR_TARGET_SUBDIR="  "), capture_output=True, text=True)
+          if r1.stdout != "notes/in" or r2.stdout != "inbox/gdrive":
+              print(f"::error::Whitespace fallback failed: r1='{r1.stdout}' r2='{r2.stdout}'")
+              sys.exit(1)
+          print("[PASS] whitespace-target-subdir-fallback")
+
+          # Execute real two-phase snapshot delete test INCLUDING Chinese filename
           with tempfile.TemporaryDirectory() as td:
               td_p = pathlib.Path(td)
               stage = td_p / "stage"; stage.mkdir()
               (stage / "keep.md").write_text("keep", encoding="utf-8")
               tgt_abc = td_p / "tgt_abc"; tgt_abc.mkdir()
               (tgt_abc / "keep.md").write_text("keep", encoding="utf-8")
-              for n in ("a.md", "b.md", "c.md"):
+              for n in ("a.md", "b.md", "测试删除.md"):
                   (tgt_abc / n).write_text("old", encoding="utf-8")
               tgt_xyz = td_p / "tgt_xyz"; tgt_xyz.mkdir()
               (tgt_xyz / "keep.md").write_text("keep", encoding="utf-8")
@@ -373,7 +451,7 @@ jobs:
                   tpl = """set -euo pipefail
           STAGE_DIR='__STAGE__'
           TARGET_DIR='__TARGET__'
-          DRY_RUN_OUT="$(rsync -an --delete --itemize-changes --exclude='.git' --exclude='.github' "$STAGE_DIR/" "$TARGET_DIR/")"
+          DRY_RUN_OUT="$(LC_ALL=C.UTF-8 rsync -an --delete --itemize-changes --exclude='.git' --exclude='.github' "$STAGE_DIR/" "$TARGET_DIR/")"
           DELETE_LIST="$(printf '%s\n' "$DRY_RUN_OUT" | grep '^\*deleting' | sed -E 's/^\*deleting[[:space:]]+//' | LC_ALL=C sort -u || true)"
           if [ -n "$DELETE_LIST" ]; then
             DELETE_COUNT="$(printf '%s\n' "$DELETE_LIST" | wc -l | tr -d '[:space:]')"
@@ -392,7 +470,7 @@ jobs:
             echo "MISMATCH live=$CONFIRM_TOKEN"
             exit 1
           fi
-          rsync -a --delete --exclude='.git' --exclude='.github' "$STAGE_DIR/" "$TARGET_DIR/"
+          LC_ALL=C.UTF-8 rsync -a --delete --exclude='.git' --exclude='.github' "$STAGE_DIR/" "$TARGET_DIR/"
           """
                   sh = (
                       tpl.replace("          ", "")
@@ -412,10 +490,10 @@ jobs:
               tok = r_prev.stdout.strip().split("TOKEN=")[1]
               _, exp_cnt, exp_h = tok.split(":")
               summary_txt = summary_file.read_text(encoding="utf-8")
-              if not all(n in summary_txt for n in ("a.md", "b.md", "c.md")):
-                  print(f"::error::[FAIL] snapshot-preview missing list: {summary_txt}")
+              if not all(n in summary_txt for n in ("a.md", "b.md", "测试删除.md")):
+                  print(f"::error::[FAIL] snapshot-preview missing Chinese/file list: {summary_txt}")
                   sys.exit(1)
-              print(f"[PASS] snapshot-delete-preview ({tok})")
+              print(f"[PASS] snapshot-delete-preview-utf8 ({tok})")
 
               r_bad = run_snap(tgt_xyz, "EXECUTE", exp_cnt, exp_h)
               if r_bad.returncode == 0 or "MISMATCH" not in r_bad.stdout or not (tgt_xyz / "x.md").exists():
@@ -424,10 +502,10 @@ jobs:
               print("[PASS] snapshot-delete-rejects-different-3-files")
 
               r_ok = run_snap(tgt_abc, "EXECUTE", exp_cnt, exp_h)
-              if r_ok.returncode != 0 or (tgt_abc / "a.md").exists() or not (tgt_abc / "keep.md").exists():
+              if r_ok.returncode != 0 or (tgt_abc / "测试删除.md").exists() or not (tgt_abc / "keep.md").exists():
                   print(f"::error::[FAIL] snapshot-match-exec: rc={r_ok.returncode} out={r_ok.stdout} err={r_ok.stderr}")
                   sys.exit(1)
-              print("[PASS] snapshot-delete-accepts-exact-match")
+              print("[PASS] snapshot-delete-accepts-exact-match-utf8")
 
           # Ensure matched secret plaintext never appears in scanner output
           with tempfile.TemporaryDirectory() as td:
@@ -436,7 +514,7 @@ jobs:
               target_dir = td_path / "repo"; target_dir.mkdir()
               (raw_dir / "leak.txt").write_text(fake_db + "\n" + fake_jwt, encoding="utf-8")
               sp = td_path / "guard.py"; sp.write_text(guardrail_code, encoding="utf-8")
-              env = dict(os.environ, RUNNER_TEMP=str(td_path), UNZIP_ARCHIVES="true", DEBUG_LISTING="false", CLEAN_SUBDIR="")
+              env = dict(os.environ, RUNNER_TEMP=str(td_path), UNZIP_ARCHIVES="true", DEBUG_LISTING="false", SKIP_NESTED_ZIPS="false", EXEMPT_GH_SHA256="", CLEAN_SUBDIR="")
               env.pop("GITHUB_ENV", None)
               proc = subprocess.run([sys.executable, str(sp)], cwd=str(target_dir), env=env, capture_output=True, text=True)
               combined = proc.stdout + proc.stderr
@@ -453,7 +531,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Verify PowerShell 5.1 parse, Chinese/[12] secret block, and deletion gate
+      - name: Verify PowerShell 5.1 parse, persistent batch, branch detect, DryRun, and guards
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
@@ -476,7 +554,6 @@ jobs:
               Write-Host "[PASS] PS5.1 parse: $($f.Name)"
           }
 
-          # Build Chinese folder/file names via pure ASCII escapes (GitHub Actions temp .ps1 has no UTF-8 BOM)
           $zhSubName = [regex]::Unescape('\u65b0\u76ee\u5f55')
           $zhFileName = [regex]::Unescape('\u4e2d\u6587\u7b14\u8bb0.md')
 
@@ -487,12 +564,12 @@ jobs:
           New-Item -ItemType Directory -Path $repoDir -Force | Out-Null
           New-Item -ItemType Directory -Path $bareDir -Force | Out-Null
           try {
-              # 2. Full bare-remote Git E2E setup
+              # 2. Bare-remote Git E2E setup on NON-main default branch ('feature/demo') to verify auto-detection
               Push-Location -LiteralPath $bareDir
-              git init --bare -b main | Out-Null
+              git init --bare -b feature/demo | Out-Null
               Pop-Location
               Push-Location -LiteralPath $repoDir
-              git init -b main | Out-Null
+              git init -b feature/demo | Out-Null
               git config user.name "ci"
               git config user.email "ci@example.com"
               git remote add origin $bareDir
@@ -501,39 +578,65 @@ jobs:
               $subDir = Join-Path $repoDir $zhSubName
               New-Item -ItemType Directory -Path $subDir -Force | Out-Null
 
-              # 2a. Clean Chinese file -> initial empty-remote push must succeed end-to-end
+              # 2a. Clean Chinese file + safe doc names + literal ' -> ' name -> DryRun makes 0 commits
               $zhPath = Join-Path $subDir $zhFileName
               [System.IO.File]::WriteAllText($zhPath, "# clean note", [System.Text.UTF8Encoding]::new($false))
+              [System.IO.File]::WriteAllText((Join-Path $subDir 'token_budget.md'), "# token notes", [System.Text.UTF8Encoding]::new($false))
+              [System.IO.File]::WriteAllText((Join-Path $subDir 'Secret_Realm.md'), "# novel ch1", [System.Text.UTF8Encoding]::new($false))
+              [System.IO.File]::WriteAllText((Join-Path $subDir 'a -> b.md'), "# arrow name", [System.Text.UTF8Encoding]::new($false))
+
+              $outDry = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') -DryRun 2>&1 | Out-String)
+              $rcDry = $LASTEXITCODE
+              $commitsDry = (git --git-dir="$bareDir" rev-list --count feature/demo 2>$null | Out-String).Trim()
+              if ($rcDry -ne 0 -or $outDry -notmatch 'feature/demo' -or ($commitsDry -ne '' -and $commitsDry -ne '0')) {
+                  Write-Host "::error::PS5.1 DryRun/branch-detect failed (rc=$rcDry, commits='$commitsDry'): $outDry"
+                  exit 1
+              }
+              Write-Host "[PASS] PS5.1 DryRun + non-main branch + safe doc names + arrow filename"
+
+              # 2b. Initial empty-remote push on feature/demo must succeed end-to-end
               $outInit = ("init zh`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
               $rcInit = $LASTEXITCODE
-              $remoteCount = (git --git-dir="$bareDir" rev-list --count main 2>$null | Out-String).Trim()
+              $remoteCount = (git --git-dir="$bareDir" rev-list --count feature/demo 2>$null | Out-String).Trim()
               if ($rcInit -ne 0 -or $remoteCount -ne '1') {
                   Write-Host "::error::PS5.1 E2E initial push failed (rc=$rcInit, commits=$remoteCount): $outInit"
                   exit 1
               }
-              Write-Host "[PASS] PS5.1 E2E empty-remote push succeeded for bracketed Chinese path"
+              Write-Host "[PASS] PS5.1 E2E empty-remote push succeeded on feature/demo for bracketed Chinese path"
 
-              # 2b. Fake gho_ secret in Chinese untracked file -> blocked, no echo, nothing staged
-              $badFile = Join-Path $subDir 'bad_note_check.md'
+              # 2c. Fake gho_ secret in single-\x00 polyglot text file -> blocked, no echo, clean index
+              $polyFile = Join-Path $subDir 'poly_check.txt'
               $fakeGho = 'gho' + '_' + ('W' * 24)
-              [System.IO.File]::WriteAllText($badFile, "oauth=$fakeGho", [System.Text.UTF8Encoding]::new($false))
+              $polyBytes = [byte[]]@(0x00) + [System.Text.Encoding]::UTF8.GetBytes("header`noauth=$fakeGho")
+              [System.IO.File]::WriteAllBytes($polyFile, $polyBytes)
               $out1 = ("" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
               $rc1 = $LASTEXITCODE
               Push-Location -LiteralPath $repoDir
               $stagedAfterBlock = (git diff --cached --name-only | Out-String).Trim()
               Pop-Location
               if ($rc1 -eq 0 -or $out1 -notmatch 'GITHUB_TOKEN' -or $out1.Contains($fakeGho) -or $stagedAfterBlock -ne '') {
-                  Write-Host "::error::PS5.1 secret test failed (rc=$rc1, staged='$stagedAfterBlock'): $out1"
+                  Write-Host "::error::PS5.1 polyglot secret test failed (rc=$rc1, staged='$stagedAfterBlock'): $out1"
                   exit 1
               }
-              Write-Host "[PASS] PS5.1 blocked gho_ in bracketed Chinese subdir (no echo, clean index)"
-              [System.IO.File]::Delete($badFile)
+              Write-Host "[PASS] PS5.1 blocked single-NUL polyglot gho_ (no echo, clean index)"
+              [System.IO.File]::Delete($polyFile)
+
+              # 2d. Sensitive credential filenames blocked
+              $credFile = Join-Path $subDir 'credentials.json'
+              [System.IO.File]::WriteAllText($credFile, '{}', [System.Text.UTF8Encoding]::new($false))
+              $outCred = ("" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
+              if ($LASTEXITCODE -eq 0 -or $outCred -notmatch 'credentials\.json') {
+                  Write-Host "::error::PS5.1 failed to block credentials.json: $outCred"
+                  exit 1
+              }
+              Write-Host "[PASS] PS5.1 blocked credentials.json"
+              [System.IO.File]::Delete($credFile)
 
               # 3a. Tracked file deletion with 'n' -> warned, aborted, remote still intact
               [System.IO.File]::Delete($zhPath)
               $outNo = ("n`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
               $rcNo = $LASTEXITCODE
-              $commitsAfterNo = (git --git-dir="$bareDir" rev-list --count main 2>$null | Out-String).Trim()
+              $commitsAfterNo = (git --git-dir="$bareDir" rev-list --count feature/demo 2>$null | Out-String).Trim()
               if ($rcNo -eq 0 -or $commitsAfterNo -ne '1') {
                   Write-Host "::error::PS5.1 deletion abort test failed (rc=$rcNo, commits=$commitsAfterNo): $outNo"
                   exit 1
@@ -543,7 +646,7 @@ jobs:
               # 3b. Tracked file deletion with 'Y' -> pushed deletion to bare remote
               $outYes = ("Y`nremove zh`n" | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') 2>&1 | Out-String)
               $rcYes = $LASTEXITCODE
-              $commitsAfterYes = (git --git-dir="$bareDir" rev-list --count main 2>$null | Out-String).Trim()
+              $commitsAfterYes = (git --git-dir="$bareDir" rev-list --count feature/demo 2>$null | Out-String).Trim()
               if ($rcYes -ne 0 -or $commitsAfterYes -ne '2') {
                   Write-Host "::error::PS5.1 deletion confirm test failed (rc=$rcYes, commits=$commitsAfterYes): $outYes"
                   exit 1
@@ -551,7 +654,6 @@ jobs:
               Write-Host "[PASS] PS5.1 E2E deletion confirm pushed commit #2 to bare remote"
 
               # 4. REAL staged-index TOCTOU test via -VerifyStagedOnly (skips git add -A!)
-              #    Staged blob holds fake JWT while working tree is clean -> MUST fail closed, report JWT, no echo, unstage!
               $specialName = "a 'quote' [12] `$var note.md"
               $toctouFile = Join-Path $subDir $specialName
               $fakeJwt = 'eyJ' + ('a' * 16) + '.eyJ' + ('b' * 16) + '.' + ('c' * 16)
@@ -565,29 +667,35 @@ jobs:
               Push-Location -LiteralPath $repoDir
               $stagedAfterToctou = (git diff --cached --name-only | Out-String).Trim()
               Pop-Location
-              $commitsAfterToctou = (git --git-dir="$bareDir" rev-list --count main 2>$null | Out-String).Trim()
+              $commitsAfterToctou = (git --git-dir="$bareDir" rev-list --count feature/demo 2>$null | Out-String).Trim()
               if ($rcToctou -eq 0 -or $outToctou -notmatch 'JWT' -or $outToctou.Contains($fakeJwt) -or $stagedAfterToctou -ne '' -or $commitsAfterToctou -ne '2') {
                   Write-Host "::error::PS5.1 REAL TOCTOU test failed (rc=$rcToctou, staged='$stagedAfterToctou', commits=$commitsAfterToctou): $outToctou"
                   exit 1
               }
-              Write-Host "[PASS] PS5.1 REAL TOCTOU + special-filename staged JWT blocked (no echo, clean index, remote unchanged)"
+              Write-Host "[PASS] PS5.1 REAL TOCTOU + special-filename staged JWT blocked"
               [System.IO.File]::Delete($toctouFile)
 
-              # 5. Clean special-filename file passes -VerifyStagedOnly cleanly
+              # 5. Multi-file persistent git cat-file --batch + 5 MB fast [string]::new scan sanity
+              for ($i = 1; $i -le 10; $i++) {
+                  [System.IO.File]::WriteAllText((Join-Path $subDir "batch_$i.md"), "# clean batch $i", [System.Text.UTF8Encoding]::new($false))
+              }
+              [System.IO.File]::WriteAllText((Join-Path $subDir 'big_5mb.txt'), ("a" * (5 * 1024 * 1024)), [System.Text.UTF8Encoding]::new($false))
               [System.IO.File]::WriteAllText($toctouFile, "# clean special name", [System.Text.UTF8Encoding]::new($false))
               Push-Location -LiteralPath $repoDir
-              git add -- ($zhSubName + '/' + $specialName)
+              git add -A
               Pop-Location
-              $outCleanStaged = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') -VerifyStagedOnly 2>&1 | Out-String)
-              $rcCleanStaged = $LASTEXITCODE
+              $sw = [System.Diagnostics.Stopwatch]::StartNew()
+              $outBatch = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repoDir 'sync.ps1') -VerifyStagedOnly 2>&1 | Out-String)
+              $sw.Stop()
+              $rcBatch = $LASTEXITCODE
               Push-Location -LiteralPath $repoDir
               git reset --quiet
               Pop-Location
-              if ($rcCleanStaged -ne 0) {
-                  Write-Host "::error::PS5.1 clean special-filename staged check failed (rc=$rcCleanStaged): $outCleanStaged"
+              if ($rcBatch -ne 0) {
+                  Write-Host "::error::PS5.1 persistent batch + 5MB scan failed (rc=$rcBatch): $outBatch"
                   exit 1
               }
-              Write-Host "[PASS] PS5.1 clean special-filename staged blob passed"
+              Write-Host ("[PASS] PS5.1 persistent batch (12 staged incl. 5MB & special name) passed in {0:N1}s" -f $sw.Elapsed.TotalSeconds)
               $global:LASTEXITCODE = 0
           } finally {
               if ([System.IO.Directory]::Exists($tmpRoot)) {

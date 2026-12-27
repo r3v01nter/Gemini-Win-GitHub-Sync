@@ -64,7 +64,7 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 
 ## 第四步：在 GitHub 仓库启用 Workflow 并填写 Secrets
 
-1. 将 `.github/workflows/sync-from-gdrive.yml` 提交到目标 GitHub 仓库。
+1. 将 [`.github/workflows/sync-from-gdrive.yml`](../../.github/workflows/sync-from-gdrive.yml) 薄调用壳提交到目标 GitHub 仓库，并在 `uses:` 中锁定本仓 [`.github/workflows/sync-from-gdrive-reusable.yml`](../../.github/workflows/sync-from-gdrive-reusable.yml) 的**完整 commit SHA**（例如 `r3v01nter/Gemini-Win-GitHub-Sync/.github/workflows/sync-from-gdrive-reusable.yml@<FULL_SHA> # v1.0.0`），避免把 600+ 行 YAML 复制到每个仓库后发生版本漂移。
 2. 进入该仓库的 **Settings → Secrets and variables → Actions**。
 3. 在 **Secrets** 标签页点击 **New repository secret**，依次添加：
    - `GDRIVE_SA_JSON`：用记事本打开第二步下载的 `.json` 文件，**`Ctrl + A` 全选复制（必须包含最外层 `{` 和 `}`）**粘贴进去。
@@ -118,15 +118,18 @@ Gemini 产出 ──▶ Google Drive: GitHub_Outbox/<仓库名>/
 | **Input** | `unzip_archives` | `true` | 自动安全解压 `.zip` 并跳过原压缩包（支持中文文件名、防路径穿越/炸弹） |
 | **Input** | `export_google_docs` | `false` | 是否导出原生 Google 文档/表格/幻灯片（`docx/xlsx/pptx/pdf`） |
 | **Input** | `commit_message` | `""`（空） | 自定义 Commit 说明；留空则生成带 UTC 时间戳的默认信息 |
+| **Input** | `push_mode` | `direct` | 推送模式：`direct`（默认直推当前分支）或 `pr`（创建新分支并自动开 PR，兼容分支保护） |
+| **Input** | `skip_nested_zips` | `false` | 嵌套 `.zip` 处理：`false`（默认硬拦截）或 `true`（跳过嵌套包并告警） |
 | **Input** | `debug_listing` | `false` | 仅排障用：是否打印中转目录完整文件名（默认只打印数量与总大小，保护公开仓库隐私） |
 | **Input** | `mirror_delete` | `false` | **【高危】** 默认不带 `--delete`；仅非根目录、未设 `max_age`、`STAGED_COUNT > 0` 时可用，配合快照确认 |
-| **Input** | `confirm_mirror_delete` | `""`（空） | 两阶段快照确认：留空/`PREVIEW` 仅 dry-run 并在 Summary 展示完整待删清单（可见 Actions 者均能查阅）与摘要；再填 `DELETE:<数量>:<16位SHA256>` 核验完全一致才删除 |
+| **Input** | `confirm_mirror_delete` | `""`（空） | 两阶段快照确认：留空/`PREVIEW` 仅 dry-run（**公开仓默认脱敏不列出待删文件名**，私有仓或 `debug_listing=true` 才展示完整清单）；再填 `DELETE:<数量>:<16位SHA256>` 核验完全一致才删除 |
 | **Input** | `max_age` | `""`（空） | 可选：仅拉取最近一段时间修改的文件（如 `24h`、`7d`、`30m`），用于给文件越攒越多的中转目录提速；**不可与 `mirror_delete` 同时开启** |
+| **Caller Input** | `exempt_github_token_sha256` | `""`（空） | **仅调用方 YAML 可传**（不暴露在手动运行界面）：逗号分隔的 64 位小写 SHA256，仅对已核验合成夹具精确豁免 `GITHUB_TOKEN` 命中 |
 | **Variable** | `TARGET_SUBDIR` | 可选 | 仓库级默认落盘子目录（如 `inbox/gemini/待交付`）；未设则兜底 `inbox/gdrive` |
 | **Secret** | `GDRIVE_SA_JSON` | 必填 | 只读 Google Cloud Service Account 密钥 JSON 全文 |
 | **Secret** | `GDRIVE_FOLDER_ID` | 必填 | Google Drive 目标子文件夹 ID（33 位字符） |
 
-> **默认非破坏性语义**：默认 `mirror_delete = false`（仅新增/覆盖，不删除远端已有文件）；日志与 Summary 默认不输出文件名清单与任何凭据。
+> **默认非破坏性语义与归档提醒**：默认 `mirror_delete = false`（仅新增/覆盖，不删除远端已有文件）；日志与公开 Summary 默认不输出文件名清单与任何凭据。中转目录拉取前与拉取后双重校验 `5,000` 文件 / `1 GiB` 上限，达 `3,000` / `600 MiB` 主动告警；如需在不赋予 Actions 写权限的前提下自动归档旧文件，可将 [`scripts/gdrive_outbox_archive_helper.gs`](../../scripts/gdrive_outbox_archive_helper.gs) 粘贴到 Google Apps Script 定时运行。
 
 ---
 

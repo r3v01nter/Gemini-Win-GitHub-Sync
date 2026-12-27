@@ -14,8 +14,8 @@
 | **用户是新手，需要从零手动配置（任一方案）** | 仅读 [STEP_BY_STEP_GUIDE.md](./STEP_BY_STEP_GUIDE.md)（英文用户读 [STEP_BY_STEP_GUIDE.en.md](./STEP_BY_STEP_GUIDE.en.md)） | 不要一次性把所有命令和步骤全倒给用户，按步带教 |
 | **用户选择方案一**（全类型文件 / 日常双击 `sync.bat` 零额度） | 仅读 [docs/plans/plan1_local_git_agent_sync_2.md](./docs/plans/plan1_local_git_agent_sync_2.md) | **跳过**其他方案文档与 `docs/archive/` |
 | **用户选择方案二**（在 Windows 版 Gemini 桌面端 Task 对话窗直传纯文本，消耗 Gemini 额度） | 仅读 [docs/plans/plan2_gemini_desktop_task_github_mcp_1.md](./docs/plans/plan2_gemini_desktop_task_github_mcp_1.md)（配置 MCP 弹窗时同步参考 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)） | **跳过**其他方案文档 |
-| **用户选择方案三**（Google Drive 中转 + GitHub Actions 手机/云端直推，或本机 `robocopy` 桥接） | 仅读 [docs/plans/plan3_gdrive_dual_sync_guide.md](./docs/plans/plan3_gdrive_dual_sync_guide.md)（按需查看 [`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml) 与 [`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)） | **跳过**方案一/二文档与 `docs/archive/` |
-| **用户贴来报错截图 / 日志（排查故障）** | **仅先读 [docs/troubleshooting/ERROR_INDEX.md](./docs/troubleshooting/ERROR_INDEX.md)**（英文用户读 [.en.md](./docs/troubleshooting/ERROR_INDEX.en.md)），用报错关键词精准命中即停 | **禁止**一上来通读全仓文档；仅当索引未命中时才打开 `SETUP_LESSONS_AND_FAQ.md` |
+| **用户选择方案三**（Google Drive 中转 + GitHub Actions 手机/云端直推，或本机 `robocopy` 桥接） | 仅读 [docs/plans/plan3_gdrive_dual_sync_guide.md](./docs/plans/plan3_gdrive_dual_sync_guide.md)（按需查看 [`.github/workflows/sync-from-gdrive-reusable.yml`](./.github/workflows/sync-from-gdrive-reusable.yml)、[`.github/workflows/sync-from-gdrive.yml`](./.github/workflows/sync-from-gdrive.yml) 与 [`scripts/sync_gdrive_bridge_example.ps1`](./scripts/sync_gdrive_bridge_example.ps1)） | **跳过**方案一/二文档与 `docs/archive/` |
+| **用户贴来报错截图 / 日志（排查故障）** | **仅先读 [docs/troubleshooting/ERROR_INDEX.md](./docs/troubleshooting/ERROR_INDEX.md)**（英文用户读 [.en.md](./docs/troubleshooting/ERROR_INDEX.en.md)），用报错关键词精准命中即停；注：`docs/troubleshooting/cases/` 下 4 份案例卡目前为**仅中文** | **禁止**一上来通读全仓文档；仅当索引未命中时才打开 `SETUP_LESSONS_AND_FAQ.md` |
 | **用户明确表示多套方案共存部署或需要完整避坑背景** | 按需读取 [SETUP_LESSONS_AND_FAQ.md](./SETUP_LESSONS_AND_FAQ.md)，按顺序逐套落地 | 不要在同一轮对话中混杂多套方案的配置指令 |
 
 > **历史旧版忽略规则**：`docs/archive/plan1_local_git_agent_sync_1.md` 仅为早期历史归档，**严禁作为默认执行入口**，方案一一律以 `docs/plans/plan1_local_git_agent_sync_2.md` 为准。
@@ -51,7 +51,7 @@
 ### 第 3 题：选择你要落的方案（`1` / `2` / `3` / `4` / `5`）
 同时如实标出**「首次配置难度」与「日常使用难度」**（切勿把首次配置难度混为一谈）：
 - **`1` 方案一（本机 Git + `sync.bat`）**：首次配置 **中** ｜ 日常使用 **极低（双击）** ｜ 适合电脑常见文件备份（≤ 95 MB 拦截 / GitHub 100 MB 硬限）｜ **0 AI 额度**。
-- **`2` 方案二（Windows Gemini 桌面端 Task + GitHub OAuth MCP · 实验性）**：首次配置 **中** ｜ 日常使用 **低（对话）** ｜ 受客户端版本与地区影响（官方自定义 MCP 帮助页目前主要标注 Web/Mobile），仅适合 ≤ 100 KB 纯文本｜ **Gemini App 额度**。
+- **`2` 方案二（Windows Gemini 桌面端 Task + GitHub OAuth MCP · 实验性）**：首次配置 **中** ｜ 日常使用 **低（对话）** ｜ 受客户端版本与地区影响（官方自定义 MCP 帮助页目前仍标注 Web/Mobile，仓库暂未归档可复现的桌面端版本/脱敏截图证据），仅适合 ≤ 100 KB 纯文本｜ **Gemini App 额度**。
 - **`3` 方案三（Google Drive + GitHub Actions / `robocopy`）**：首次配置 **高**（需 GCP 服务账号）｜ 日常使用 **极低（手机点一下）** ｜ 适合手机外出或电脑关机推大批量与 `.zip` ｜ **0 Antigravity 额度**。
 - **`4` 按需多套共存**：三套通道可按「先拉后推」与大小写规范配合使用（并发修改同一文件仍可能需手动合并）。
 - **`5` 用大白话解释一下这几个选项的原理和区别（选完再告诉我该挑哪个）**
@@ -64,7 +64,7 @@
 - **必须写明截图安全边界**：
   - ✅ **可以截图发给 AI**：GitHub 仓库主页/设置入口页、Google Drive 文件夹列表、无密钥的报错提示。
   - ❌ **严禁截图或粘贴给 AI**：`Client Secret`、Fine-grained PAT、Service Account `.json` 密钥内容、个人账号密码、身份证/账单等隐私文件。
-- **主动帮用户盯高频呆错**：方案二必须走 OAuth App（无 PAT 框）；方案三核对 `GDRIVE_FOLDER_ID` 为**子文件夹** ID、共享列表加的是 `@...iam.gserviceaccount.com` 服务账号邮箱而非个人 Gmail、关闭浏览器自动翻译防 Secret 名称报错；**修改 Workflow 后必须提醒用户点顶部的「Run workflow / 运行工作流」新开一次（严禁让用户在旧红标里点 Re-run，因为 Re-run 只会跑旧版 YAML）；「Enable debug logging」也不会跳过安全拦截**；命中测试文件 `[SUSPECTED_SECRET]` 时先确认是假串并排查是否有 SHA256 清单锁定，再决定动态拼接还是做单仓库精确 SHA256 豁免；Windows `[ ]` 路径统一用 `-LiteralPath`（PS 5.1 相对路径改用绝对路径 `.NET [System.IO.File]::Exists`），`.ps1` 统一保存为 **UTF-8 with BOM**。
+- **主动帮用户盯高频呆错**：方案二必须走 OAuth App（无 PAT 框）；方案三核对 `GDRIVE_FOLDER_ID` 为**子文件夹** ID、共享列表加的是 `@...iam.gserviceaccount.com` 服务账号邮箱而非个人 Gmail、关闭浏览器自动翻译防 Secret 名称报错；**为其他仓库接方案三时，优先放薄调用壳引用本仓 `workflow_call` 并锁定完整 commit SHA（不要复制粘贴 600+ 行 YAML）**；启用分支保护的仓库可切换 `push_mode: pr`；**修改 Workflow 后必须提醒用户点顶部的「Run workflow / 运行工作流」新开一次（严禁让用户在旧红标里点 Re-run，因为 Re-run 只会跑旧版 YAML）；「Enable debug logging」也不会跳过安全拦截**；命中测试文件 `[SUSPECTED_SECRET]` 时先确认是假串并排查是否有 SHA256 清单锁定，再决定动态拼接或仅在调用方 YAML 通过 `exempt_github_token_sha256` 做精确 SHA256 豁免；方案一支持 `-DryRun` 预检并自动识别当前分支；Windows `[ ]` 路径统一用 `-LiteralPath`（PS 5.1 相对路径改用绝对路径 `.NET [System.IO.File]::Exists`），`.ps1` 统一保存为 **UTF-8 with BOM**。
 
 ### 通用 3 项收尾门禁
 1. **Pre-flight Gate（只读门禁检查）**：同步前先查环境/凭据/工具与目录可见性。
